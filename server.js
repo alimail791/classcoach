@@ -26,6 +26,7 @@ const careerRoutes = require('./routes/career');
 const paperRoutes = require('./routes/papers');
 const omrRoutes = require('./routes/omr');
 const campusRoutes = require('./routes/campus');
+const campusOverviewRoutes = require('./routes/campus_overview');
 const campusHiringRoutes = require('./routes/campus_hiring');
 const { seedBank } = require('./lib/bank');
 const { startInactivityScheduler } = require('./lib/inactivity');
@@ -289,6 +290,7 @@ app.use('/', blogRoutes);
 app.use('/', careerRoutes);
 app.use('/', paperRoutes);
 app.use('/', omrRoutes);
+app.use('/', campusOverviewRoutes); // CampusOne principal view (/campus/overview)
 app.use('/', campusRoutes); // CampusOne: campus career readiness (/campus, student pages /cx)
 app.use('/', campusHiringRoutes); // CampusOne: companies, Hire from us (/hire), placements, job coach
 app.use('/', require('./routes/freeTools'));
