@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><%= s.name %> — Resume</title>
+<style>
+  body { margin: 0; background: #F2F2F2; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .page { max-width: 780px; margin: 24px auto; background: #FFF; padding: 44px 52px; box-sizing: border-box; }
+  h1 { font-size: 24px; margin: 0; }
+  .contact { font-size: 13px; color: #333; margin: 6px 0 0; }
+  .headline { font-size: 14px; margin: 6px 0 0; font-weight: bold; }
+  h2 { font-size: 13px; letter-spacing: 1px; margin: 20px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #888; }
+  p { font-size: 13.5px; line-height: 1.5; margin: 0; white-space: pre-line; }
+  .bar { max-width: 780px; margin: 16px auto 0; display: flex; gap: 10px; justify-content: flex-end; padding: 0 16px; box-sizing: border-box; }
+  .bar a, .bar button { font: 600 14px Arial, sans-serif; padding: 10px 16px; border-radius: 6px; border: 1px solid #333; background: #FFF; color: #111; text-decoration: none; cursor: pointer; }
+  .bar button { background: #111; color: #FFF; }
+  @media print { body { background: #FFF; } .bar { display: none; } .page { margin: 0; padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<% var r = s.resume || {}; %>
+<div class="bar"><a href="/cx/s/<%= s.token %>/resume">Edit</a><button type="button" onclick="window.print()">Print / Save as PDF</button></div>
+<div class="page">
+  <h1><%= s.name %></h1>
+  <% if (r.headline) { %><p class="headline"><%= r.headline %></p><% } %>
+  <p class="contact"><%= [r.city, r.email || s.email, s.phone, r.links].filter(Boolean).join(' | ') %></p>
+  <% [['summary', 'SUMMARY'], ['skills', 'SKILLS'], ['experience', 'EXPERIENCE'], ['projects', 'PROJECTS'], ['education', 'EDUCATION'], ['certificates', 'CERTIFICATES']].forEach(function (sec) { if (r[sec[0]]) { %>
+    <h2><%= sec[1] %></h2>
+    <p><%= r[sec[0]] %></p>
+  <% } }) %>
+  <% if (!Object.keys(r).some(function (k) { return r[k]; })) { %><p style="color: #777; margin-top: 20px;">Your resume is empty. Fill it in on the resume builder first.</p><% } %>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Resume builder — CampusOne' }) %></head>
+<body>
+<%
+  var r = s.resume || {};
+  var strong = Object.keys(s.skills).filter(function (k) { return s.skills[k] >= 3 && domain.skills[k]; }).map(function (k) { return domain.skills[k].name; });
+  var v = function (k, d) { return r[k] !== undefined && r[k] !== '' ? r[k] : (d || ''); };
+  var fields = [
+    { k: 'summary', label: 'Summary (3–4 lines)', rows: 4, hint: 'Who you are and the job you want, using the job\'s own words for skills you really have.' },
+    { k: 'skills', label: 'Skills', rows: 3, hint: 'Comma-separated. Only skills you can show in an interview.', d: strong.join(', ') },
+    { k: 'projects', label: 'Projects', rows: 5, hint: 'One per line: what you built, the tools you used, and one number (rows of data, users, time saved).' },
+    { k: 'experience', label: 'Internships & experience', rows: 4, hint: 'One per line: role, organisation, dates, what you did.' },
+    { k: 'education', label: 'Education', rows: 3, hint: 'Degree, college, years, marks/CGPA; Class 12 and 10.', d: s.degree ? s.degree + (cohort.college ? ', ' + cohort.college : '') : '' },
+    { k: 'certificates', label: 'Certificates', rows: 2, hint: 'Name and issuer, one per line.' }
+  ];
+%>
+<div style="max-width: 1040px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 18px;">
+  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+    <a href="/cx/s/<%= s.token %>" style="font-size: 14px;">← My career plan</a>
+  </div>
+  <h1 style="font-size: 28px;">ATS-friendly resume</h1>
+  <% if (saved) { %><div class="flash flash-ok">Saved.</div><% } %>
+  <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start;">
+    <form method="POST" action="/cx/s/<%= s.token %>/resume" class="card" style="flex: 1.6 1 420px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+      <div class="field"><label for="headline">Headline</label><input id="headline" name="headline" maxlength="120" value="<%= v('headline', s.target ? 'Aspiring ' + s.target.role : '') %>"></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" value="<%= v('email', s.email) %>"></div>
+        <div class="field"><label for="city">City</label><input id="city" name="city" maxlength="60" value="<%= v('city') %>"></div>
+      </div>
+      <div class="field"><label for="links">LinkedIn / portfolio links</label><input id="links" name="links" maxlength="300" value="<%= v('links') %>"></div>
+      <% fields.forEach(function (f) { %>
+        <div class="field"><label for="<%= f.k %>"><%= f.label %></label><textarea id="<%= f.k %>" name="<%= f.k %>" rows="<%= f.rows %>"><%= v(f.k, f.d) %></textarea><span style="font-size: 12px; color: var(--faint);"><%= f.hint %></span></div>
+      <% }) %>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button class="btn btn-primary" type="submit">Save and check</button>
+        <button class="btn btn-ghost" type="submit" name="then" value="print">Save and open printable resume</button>
+      </div>
+    </form>
+    <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+      <div class="card" style="padding: 20px; background: #211C15; color: #FBF6EE; border-color: #211C15;">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #F2C48D;">KEYWORD MATCH</span>
+        <% if (s.target) { %>
+          <div style="font-family: 'Newsreader', serif; font-size: 42px; line-height: 1.1; margin-top: 6px;"><%= check.pct %>%</div>
+          <div style="font-size: 13px; color: #D9CFBF;"><%= check.found %> of <%= check.total %> skills from “<%= s.target.role %>” appear in your resume.</div>
+        <% } else { %>
+          <div style="font-size: 14px; color: #D9CFBF; margin-top: 6px;">Pick a target job on your career plan to check your resume against it.</div>
+        <% } %>
+      </div>
+      <% if (s.target) { %>
+      <div class="card" style="padding: 18px 20px;">
+        <h2 style="font-size: 17px; margin-bottom: 6px;">Skills the job asks for</h2>
+        <% check.rows.forEach(function (row) { %>
+          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 7px 0; border-top: 1px solid var(--line);">
+            <span><%= row.name %></span>
+            <span style="font-weight: 700; color: <%= row.found ? '#34502E' : '#8C3C13' %>;"><%= row.found ? 'In resume' : 'Missing' %></span>
+          </div>
+        <% }) %>
+        <p style="margin: 10px 0 0; font-size: 12px; color: var(--faint); line-height: 1.5;">Add a missing skill only if you really have it — use the job's exact words. If you don't have it yet, it's on your gap plan.</p>
+      </div>
+      <% } %>
+      <div class="card" style="padding: 18px 20px; font-size: 13px; color: var(--muted); line-height: 1.6;">
+        <strong style="color: var(--ink);">Why this format?</strong> Screening software reads plain, one-column resumes best: no tables, photos, icons or text in images. The printable version follows these rules — save it as PDF from the print dialog.
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

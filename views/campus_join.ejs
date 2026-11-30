@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'CampusOne — join your placement group' }) %></head>
+<body>
+<div class="auth-shell">
+  <div class="auth-card" style="max-width: 480px;">
+    <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 19px;">CampusOne <span style="color: var(--faint); font-size: 14px;">by ClassCoach</span></span></div>
+    <% if (!cohort) { %>
+      <h1>Join your placement group</h1>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <form method="GET" action="/cx" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="field"><label for="code">Group code from your placement officer</label><input id="code" name="code" required maxlength="8" style="text-transform: uppercase; letter-spacing: 3px; font-size: 18px;" autofocus></div>
+        <button class="btn btn-primary" type="submit">Continue</button>
+      </form>
+    <% } else { %>
+      <div>
+        <h1>Get your target job and a plan to reach it</h1>
+        <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5;">
+          <%= cohort.title %><%= cohort.college ? ' · ' + cohort.college : '' %> · <%= domainName %>.
+          Rate your skills in about 5 minutes. You'll see which jobs you match, what's missing and how to close the gap.
+        </p>
+      </div>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <% if (!cohort.open) { %>
+        <div class="flash flash-error">This group is closed. Ask your placement officer to reopen it.</div>
+      <% } else { %>
+      <form method="POST" action="/cx/<%= cohort.code %>" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="field"><label for="name">Your full name *</label><input id="name" name="name" required maxlength="80" value="<%= form.name || '' %>"></div>
+        <div class="field"><label for="phone">Mobile number *</label><input id="phone" name="phone" required inputmode="tel" maxlength="15" value="<%= form.phone || '' %>"><span style="font-size: 12px; color: var(--faint);">Already joined? Enter the same number to get back to your page.</span></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="field"><label for="degree">Course</label><input id="degree" name="degree" maxlength="80" placeholder="e.g. B.Com (Hons)" value="<%= form.degree || '' %>"></div>
+          <div class="field"><label for="roll_no">Roll number</label><input id="roll_no" name="roll_no" maxlength="20" value="<%= form.roll_no || '' %>"></div>
+        </div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" value="<%= form.email || '' %>"></div>
+        <button class="btn btn-primary" type="submit">Continue</button>
+        <p style="margin: 0; font-size: 12px; color: var(--faint); line-height: 1.5;">Your placement officer at <%= cohort.college || 'your college' %> can see your skill board, target job and resume to help you get placed.</p>
+      </form>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>
