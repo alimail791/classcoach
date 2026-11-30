@@ -17,6 +17,7 @@ const { checkAiLimit, recordAiUsage } = require('../lib/usage');
 const { creditsFor } = require('../lib/credits');
 const { getDomain, domainList, LEVELS, JOB_READY_LEVEL } = require('../lib/campus/domains');
 const { extractSkills, extractSkillsAI, rankJobs, suggestTarget, resumeCheck } = require('../lib/campus/match');
+const { hasTest } = require('../lib/campus/skill_tests');
 
 const router = express.Router();
 
@@ -318,7 +319,7 @@ router.get('/cx/s/:token', (req, res) => {
     jobReady: JOB_READY_LEVEL,
     ranked: s.rated ? rankJobs(cohort.domain, s.skills, jobs) : [],
     // Skills on the board: every skill any of this group's jobs asks for, then the rest of the domain.
-    boardSkills: [...new Set([...jobs.flatMap((j) => j.skills), ...Object.keys(domain.skills)])].filter((k) => domain.skills[k]).map((k) => ({ key: k, ...domain.skills[k] })),
+    boardSkills: [...new Set([...jobs.flatMap((j) => j.skills), ...Object.keys(domain.skills)])].filter((k) => domain.skills[k]).map((k) => ({ key: k, ...domain.skills[k], hasTest: hasTest(k) })),
     pageUrl: `${SITE_ORIGIN}/cx/s/${s.token}`,
     welcome: !!req.query.welcome,
     ok: req.query.ok || null
@@ -336,7 +337,11 @@ router.post('/cx/s/:token/skills', (req, res) => {
   });
   // Bottom-up: the first time, start the student on the job they match best.
   let target = s.target_job_id;
-  if (!target && jobs.length) target = suggestTarget(cohort.domain, skills, jobs).id;
+  if (!target && jobs.length) {
+    const effective = { ...skills };
+    Object.entries(s.verified).forEach(([k, v]) => (effective[k] = v.level));
+    target = suggestTarget(cohort.domain, effective, jobs).id;
+  }
   db.prepare("UPDATE campus_students SET skills_json = ?, target_job_id = ?, updated_at = datetime('now') WHERE id = ?").run(JSON.stringify(skills), target || null, s.id);
   res.redirect(`/cx/s/${s.token}?ok=${encodeURIComponent(s.target_job_id ? 'Skill board saved.' : 'Skill board saved. We picked the job you match best as your starting target — change it below if you like.')}`);
 });

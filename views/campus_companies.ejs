@@ -20,6 +20,13 @@
         </p>
       </div>
 
+      <% if (starterCount) { %>
+      <form method="POST" action="/campus/cohorts/<%= cohort.id %>/companies/starter" class="card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span style="font-size: 14px; color: var(--muted);"><strong style="color: var(--ink);">Starter list:</strong> add <%= starterCount %> well-known <%= domain.name %> employers in one click, as “Researching”. Check each one's current fresher hiring before you contact them.</span>
+        <button class="btn btn-ghost" style="padding: 8px 14px; font-size: 13px;">Add starter list</button>
+      </form>
+      <% } %>
+
       <div class="grid-4">
         <div class="card stat-card"><span class="label">Companies listed</span><span class="value"><%= companies.length %></span><span class="sub">target: 100</span></div>
         <div class="card stat-card"><span class="label">Hiring partners</span><span class="value"><%= counts.partner || 0 %></span><span class="sub">posted or hired</span></div>

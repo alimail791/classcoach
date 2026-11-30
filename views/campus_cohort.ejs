@@ -83,7 +83,7 @@
                 <td style="font-size: 13px;">
                   <% if (!s.rated) { %><span class="badge badge-neutral">Skills not rated</span>
                   <% } else if (!s.target) { %><span class="badge badge-neutral">No target</span>
-                  <% } else { %><strong><%= s.score %></strong> / 100 <span class="badge <%= bandClass[s.band.key] %>"><%= s.band.label %></span><div style="font-size: 12px; color: var(--faint);"><%= s.match.met %> of <%= s.match.total %> skills job-ready</div><% } %>
+                  <% } else { %><strong><%= s.score %></strong> / 100 <span class="badge <%= bandClass[s.band.key] %>"><%= s.band.label %></span><div style="font-size: 12px; color: var(--faint);"><%= s.match.met %> of <%= s.match.total %> skills job-ready · <%= s.match.total ? s.match.have.concat(s.match.gaps).filter(function (x) { return s.verified[x.key]; }).length : 0 %> verified</div><% } %>
                 </td>
                 <td style="font-size: 13px;"><%= s.match && s.match.gaps[0] ? s.match.gaps[0].name : '—' %></td>
                 <td style="font-size: 13px;">

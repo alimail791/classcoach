@@ -11,7 +11,7 @@
   </div>
   <div class="card" style="padding: 18px 22px; font-size: 14px; color: var(--muted); line-height: 1.6;">
     <strong style="color: var(--ink);">Skills you asked for:</strong> <%= job.skillNames.join(', ') || '—' %><br>
-    Match % counts each of these skills up to job-ready, from the student's skill board. Please mark interviews and offers below — the placement cell sees them right away.
+    Match % counts each of these skills up to job-ready, from the student's skill board. ✓ = verified by a CampusOne skill check; others are self-rated. Please mark interviews and offers below — the placement cell sees them right away.
   </div>
   <% if (!rows.length) { %>
     <div class="card" style="padding: 22px; font-size: 15px; color: var(--muted);">No students shortlisted yet. The placement cell will add them here — keep this link.</div>
@@ -23,7 +23,7 @@
         <div style="display: flex; gap: 8px; align-items: center;"><span style="font-family: 'Newsreader', serif; font-size: 24px;"><%= r.m.pct %>%</span><span style="font-size: 13px; color: var(--muted);">match · <%= r.m.met %>/<%= r.m.total %> skills job-ready</span></div>
       </div>
       <div style="font-size: 13px; color: var(--muted);">
-        <% if (r.m.have.length) { %><strong style="color: var(--ink);">Job-ready:</strong> <%= r.m.have.map(function (h) { return h.name; }).join(', ') %><br><% } %>
+        <% if (r.m.have.length) { %><strong style="color: var(--ink);">Job-ready:</strong> <%= r.m.have.map(function (h) { return h.name + (r.verified[h.key] ? ' ✓' : ''); }).join(', ') %><br><% } %>
         <% if (r.m.gaps.length) { %><strong style="color: var(--ink);">Still building:</strong> <%= r.m.gaps.map(function (g) { return g.name; }).join(', ') %><% } %>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">

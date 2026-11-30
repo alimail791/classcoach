@@ -24,6 +24,8 @@ const { extractSkills, jobMatch, rankJobs } = require('../lib/campus/match');
 const { SITE_ORIGIN, newToken, clip, back, getCohortFor, jobsOf, studentView, hireCodeOf } = require('../lib/campus/store');
 const { PPA_SLABS, FEE_MODELS, slabFor, placementSummary, lpa, rupees } = require('../lib/campus/placement');
 const coach = require('../lib/campus/coach');
+const tests = require('../lib/campus/skill_tests');
+const { starterFor } = require('../lib/campus/starter_companies');
 
 const router = express.Router();
 
@@ -129,6 +131,7 @@ router.get('/campus/cohorts/:id/companies', requireTeacher, (req, res) => {
   companies.forEach((c) => (counts[c.status] = (counts[c.status] || 0) + 1));
   res.render('campus_companies', {
     teacher: req.teacher,
+    starterCount: starterFor(cohort.domain).length,
     cohort,
     domain: getDomain(cohort.domain),
     tab: 'companies',
@@ -160,6 +163,20 @@ router.post('/campus/cohorts/:id/companies/import', requireTeacher, (req, res) =
     if (upsertCompany(cohort.id, { name: r[0], sector: r[1], city: r[2], website: r[3], roles: r[4], hiring_months: r[5] })) n++;
   });
   res.redirect(back(here, n ? `Added or updated ${n} compan${n === 1 ? 'y' : 'ies'}.` : 'No rows found — paste one company per line.', n ? 'ok' : 'error'));
+});
+
+// One click: add the domain's starter list (only names not already listed).
+router.post('/campus/cohorts/:id/companies/starter', requireTeacher, (req, res) => {
+  const cohort = staffCtx(req, res);
+  if (!cohort) return;
+  const have = new Set(companiesOf(cohort.id).map((c) => c.name.toLowerCase()));
+  let n = 0;
+  starterFor(cohort.domain).forEach((c) => {
+    if (have.has(c.name.toLowerCase())) return;
+    upsertCompany(cohort.id, { ...c, status: 'researching' });
+    n++;
+  });
+  res.redirect(back(`/campus/cohorts/${cohort.id}/companies`, n ? `Added ${n} companies from the starter list. Check each one's current fresher hiring before contacting.` : 'The starter list is already added.', 'ok'));
 });
 
 function getCompanyFor(teacher, id) {
@@ -500,6 +517,53 @@ router.post('/cx/s/:token/coach', async (req, res) => {
   ins.run(ctx.s.id, 'student', question);
   ins.run(ctx.s.id, 'coach', answer);
   res.redirect(`/cx/s/${ctx.s.token}/coach#end`);
+});
+
+// ---------------------------------------------------------------- students: skill checks
+
+const RETAKE_HOURS = 24;
+
+function lastAttempt(studentId, skill) {
+  return db.prepare('SELECT * FROM campus_skill_attempts WHERE student_id = ? AND skill = ? AND completed_at IS NOT NULL ORDER BY id DESC LIMIT 1').get(studentId, skill);
+}
+const hoursSince = (sqlTime) => (Date.now() - new Date(sqlTime.replace(' ', 'T') + 'Z').getTime()) / 36e5;
+
+router.get('/cx/s/:token/check/:skill', (req, res) => {
+  const ctx = loadStudent(req.params.token);
+  if (!ctx) return res.status(404).send('Not found');
+  const { s, domain } = ctx;
+  const skill = req.params.skill;
+  if (!domain.skills[skill] || !tests.hasTest(skill)) return res.status(404).send('There is no skill check for this skill yet.');
+  const last = lastAttempt(s.id, skill);
+  if (last && hoursSince(last.completed_at) < RETAKE_HOURS) {
+    return res.render('campus_skill_check', { ...ctx, skill, skillName: domain.skills[skill].name, questions: null, last, retakeIn: Math.ceil(RETAKE_HOURS - hoursSince(last.completed_at)) });
+  }
+  // Reuse an unfinished attempt so a refresh doesn't reshuffle the questions.
+  let attempt = db.prepare('SELECT * FROM campus_skill_attempts WHERE student_id = ? AND skill = ? AND completed_at IS NULL ORDER BY id DESC LIMIT 1').get(s.id, skill);
+  if (!attempt) {
+    const id = db.prepare('INSERT INTO campus_skill_attempts (student_id, skill, picked_json) VALUES (?, ?, ?)').run(s.id, skill, JSON.stringify(tests.pickQuestions(skill))).lastInsertRowid;
+    attempt = db.prepare('SELECT * FROM campus_skill_attempts WHERE id = ?').get(id);
+  }
+  const picked = JSON.parse(attempt.picked_json);
+  const questions = picked.map((qi) => ({ q: tests.BANK[skill][qi].q, options: tests.BANK[skill][qi].options }));
+  res.render('campus_skill_check', { ...ctx, skill, skillName: domain.skills[skill].name, questions, attemptId: attempt.id, last: null, retakeIn: 0 });
+});
+
+router.post('/cx/s/:token/check/:skill', (req, res) => {
+  const ctx = loadStudent(req.params.token);
+  if (!ctx) return res.status(404).send('Not found');
+  const { s, domain } = ctx;
+  const skill = req.params.skill;
+  const attempt = db.prepare('SELECT * FROM campus_skill_attempts WHERE id = ? AND student_id = ? AND skill = ? AND completed_at IS NULL').get(req.body.attempt, s.id, skill);
+  if (!attempt || !domain.skills[skill]) return res.redirect(`/cx/s/${s.token}#skills`);
+  const picked = JSON.parse(attempt.picked_json);
+  const result = tests.grade(skill, picked, picked.map((_, n) => req.body['q' + n]));
+  db.prepare("UPDATE campus_skill_attempts SET correct = ?, completed_at = datetime('now') WHERE id = ?").run(result.correct, attempt.id);
+  const verified = { ...s.verified, [skill]: { level: result.level, correct: result.correct, total: result.total, at: new Date().toISOString().slice(0, 10) } };
+  db.prepare("UPDATE campus_students SET verified_json = ?, updated_at = datetime('now') WHERE id = ?").run(JSON.stringify(verified), s.id);
+  const levelName = ['Not started', 'Heard of it', 'Basic', 'Job-ready', 'Strong'][result.level];
+  const msg = `${domain.skills[skill].name}: ${result.correct} of ${result.total} correct — verified as ${levelName}.${result.level < 3 ? ' Work on it and retake the check tomorrow.' : ''}`;
+  res.redirect(`/cx/s/${s.token}?ok=${encodeURIComponent(msg)}#skills`);
 });
 
 module.exports = router;

@@ -92,10 +92,15 @@
 
   <form method="POST" action="/cx/s/<%= s.token %>/skills" class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;" id="skills">
     <h2 style="font-size: 20px;">Your skill board</h2>
-    <p style="margin: 0 0 6px; font-size: 13px; color: var(--muted);">“Job-ready” means you could use the skill on the job from day one.</p>
-    <% boardSkills.forEach(function (k) { var cur = s.skills[k.key]; %>
+    <p style="margin: 0 0 6px; font-size: 13px; color: var(--muted);">“Job-ready” means you could use the skill on the job from day one. Verify a skill with a short check — a verified result counts instead of your own rating, and companies see it.</p>
+    <% boardSkills.forEach(function (k) { var cur = s.selfSkills[k.key]; var ver = s.verified[k.key]; %>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap;">
-        <label for="skill_<%= k.key %>" style="font-size: 15px; font-weight: 600; flex: 1; min-width: 160px;"><%= k.name %></label>
+        <div style="flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 3px;">
+          <label for="skill_<%= k.key %>" style="font-size: 15px; font-weight: 600;"><%= k.name %></label>
+          <% if (ver) { %><span style="font-size: 12px; color: #34502E; font-weight: 700;">✓ Verified: <%= levels[ver.level].label %> (<%= ver.correct %>/<%= ver.total %>)<% if (k.hasTest) { %> · <a href="/cx/s/<%= s.token %>/check/<%= k.key %>" style="font-weight: 600;">Retake</a><% } %></span>
+          <% } else if (k.hasTest) { %><a href="/cx/s/<%= s.token %>/check/<%= k.key %>" style="font-size: 12px; font-weight: 600;">Verify with a 5-question check</a>
+          <% } else { %><span style="font-size: 12px; color: var(--faint);">Self-rated — checked in interviews</span><% } %>
+        </div>
         <select id="skill_<%= k.key %>" name="skill_<%= k.key %>" style="padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; background: #FFFFFF; min-width: 160px;">
           <% levels.forEach(function (l) { %><option value="<%= l.v %>" <%= (cur === undefined ? 0 : cur) === l.v ? 'selected' : '' %>><%= l.label %></option><% }) %>
         </select>
