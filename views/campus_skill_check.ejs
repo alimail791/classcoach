@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: skillName + ' check — CampusOne' }) %></head>
+<body>
+<div style="max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 16px;">
+  <a href="/cx/s/<%= s.token %>#skills" style="font-size: 14px;">← My career plan</a>
+  <div>
+    <h1 style="font-size: 26px;"><%= skillName %> skill check</h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5;">5 questions, no time limit. Your result replaces your own rating for this skill — 4 correct means job-ready, 5 means strong. Your placement officer and companies that shortlist you see verified skills.</p>
+  </div>
+  <% if (!questions) { %>
+    <div class="card" style="padding: 20px 22px; font-size: 15px; line-height: 1.6;">
+      You took this check on <%= last.completed_at.slice(0, 10) %> and got <strong><%= last.correct %> of 5</strong>.
+      You can retake it in about <%= retakeIn %> hour<%= retakeIn === 1 ? '' : 's' %> — use the time to practise: <%= domain.skills[skill].practice %>
+    </div>
+  <% } else { %>
+    <form method="POST" action="/cx/s/<%= s.token %>/check/<%= skill %>" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="attempt" value="<%= attemptId %>">
+      <% questions.forEach(function (q, n) { %>
+        <fieldset class="card" style="padding: 18px 20px; margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <legend style="font-size: 15px; font-weight: 600; line-height: 1.5; padding: 0; float: left; width: 100%; margin-bottom: 6px;"><%= n + 1 %>. <%= q.q %></legend>
+          <% q.options.forEach(function (o, i) { %>
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #FFFFFF; cursor: pointer;">
+              <input type="radio" name="q<%= n %>" value="<%= i %>" required style="margin-top: 4px;"> <span><%= o %></span>
+            </label>
+          <% }) %>
+        </fieldset>
+      <% }) %>
+      <button class="btn btn-primary" type="submit">Submit answers</button>
+    </form>
+  <% } %>
+</div>
+</body>
+</html>
