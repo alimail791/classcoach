@@ -1,0 +1,13 @@
+<%
+  var campusTabs = [
+    { key: 'overview', label: 'Students & jobs', href: '/campus/cohorts/' + cohort.id },
+    { key: 'companies', label: 'Company finder', href: '/campus/cohorts/' + cohort.id + '/companies' },
+    { key: 'hiring', label: 'Hiring & placements', href: '/campus/cohorts/' + cohort.id + '/hiring' },
+    { key: 'settings', label: 'Settings', href: '/campus/cohorts/' + cohort.id + '/settings' }
+  ];
+%>
+<nav aria-label="CampusOne sections" style="display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px;">
+  <% campusTabs.forEach(function (t) { %>
+    <a href="<%= t.href %>" style="padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; <%= tab === t.key ? 'background: var(--ink); color: #FBF6EE;' : 'color: var(--ink); background: transparent;' %>" <%= tab === t.key ? 'aria-current="page"' : '' %>><%= t.label %></a>
+  <% }) %>
+</nav>

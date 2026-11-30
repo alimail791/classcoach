@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: job.role + ' — CampusOne' }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="/campus/cohorts/<%= cohort.id %>#jobs" style="font-size: 14px;">← <%= cohort.title %></a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= job.role %></h1></div>
+    </div>
+    <div class="content">
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <% if (isNew) { %>
+        <div class="flash <%= job.skills.length ? 'flash-ok' : 'flash-error' %>">
+          <% if (job.skills.length) { %>We found <strong><%= job.skills.length %> skill<%= job.skills.length === 1 ? '' : 's' %></strong> in this job description<%= job.source === 'ai' ? ' (with AI)' : '' %>. Check them below, tick any we missed, then save.
+          <% } else { %>We couldn't find <%= domain.name %> skills in this job description. Tick the skills it needs below, then save.<% } %>
+        </div>
+      <% } %>
+      <form method="POST" action="/campus/jobs/<%= job.id %>" class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 16px;">
+        <div class="grid-2" style="gap: 12px;">
+          <div class="field"><label>Job title</label><input name="role" required maxlength="120" value="<%= job.role %>"></div>
+          <div class="field"><label>Company</label><input name="company" maxlength="120" value="<%= job.company %>"></div>
+          <div class="field"><label>Location</label><input name="location" maxlength="80" value="<%= job.location %>"></div>
+          <div class="field"><label>Salary</label><input name="salary" maxlength="60" value="<%= job.salary %>"></div>
+        </div>
+        <fieldset style="border: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <legend style="font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px;">Skills this job needs (students are matched on these)</legend>
+          <div class="grid-3" style="gap: 8px;">
+            <% Object.keys(domain.skills).forEach(function (k) { var s = domain.skills[k]; %>
+              <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #FFFFFF;">
+                <input type="checkbox" name="skills" value="<%= k %>" <%= job.skills.includes(k) ? 'checked' : '' %> style="margin-top: 3px;">
+                <span><%= s.name %></span>
+              </label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-primary" type="submit">Save job</button>
+          <a class="btn btn-ghost" href="/campus/cohorts/<%= cohort.id %>#jobs">Cancel</a>
+        </div>
+      </form>
+      <% if (job.jd_text) { %>
+        <details class="card" style="padding: 18px 22px;">
+          <summary style="cursor: pointer; font-weight: 600; font-size: 14px;">Job description you pasted</summary>
+          <p style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: var(--muted); margin: 12px 0 0;"><%= job.jd_text %></p>
+        </details>
+      <% } %>
+      <form method="POST" action="/campus/jobs/<%= job.id %>/delete" onsubmit="return confirm('Remove this job? Students targeting it will need a new target.');">
+        <button class="btn btn-ghost" type="submit" style="font-size: 13px; padding: 8px 12px;">Remove this job</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

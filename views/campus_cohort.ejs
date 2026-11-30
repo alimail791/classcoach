@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: cohort.title + ' — CampusOne' }) %></head>
+<body>
+<% var bandClass = { ready: 'badge-good', close: 'badge-warm', risk: 'badge-neutral' }; %>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= cohort.title %></h1></div>
+      <a class="btn btn-ghost" href="/campus/cohorts/<%= cohort.id %>/export.csv" style="padding: 9px 14px;">Download CSV</a>
+    </div>
+    <div class="content">
+      <%- include('partials/campus_tabs', { cohort: cohort, tab: 'overview' }) %>
+      <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+
+      <div class="grid-4">
+        <div class="card stat-card"><span class="label">Ready (<%= cohort.ready_threshold %>+)</span><span class="value"><%= counts.ready %></span><span class="sub">of <%= students.length %> students</span></div>
+        <div class="card stat-card"><span class="label">Close (<%= cohort.ready_threshold - 25 %>–<%= cohort.ready_threshold - 1 %>)</span><span class="value"><%= counts.close %></span><span class="sub">a few skills away</span></div>
+        <div class="card stat-card"><span class="label">At risk or no target</span><span class="value"><%= counts.risk %></span><span class="sub">nudge these first</span></div>
+        <div class="card stat-card"><span class="label">Average readiness</span><span class="value"><%= avg %></span><span class="sub">students with a target</span></div>
+      </div>
+
+      <div class="grid-2" style="align-items: start;">
+        <div class="card" style="padding: 22px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+          <img src="<%= qr %>" alt="QR code to join this group" width="150" height="150" style="border: 1px solid var(--line); border-radius: 8px;">
+          <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1;">
+            <span style="font-size: 13px; color: var(--faint);">Students open this link (or scan the QR) to join — <%= domain.name %> domain:</span>
+            <input readonly value="<%= link %>" onclick="this.select()" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; width: 100%;">
+            <span style="font-size: 13px;">Or go to <strong>classcoach.in/cx</strong> and enter code <strong style="font-size: 18px; letter-spacing: 2px;"><%= cohort.code %></strong></span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent('Join CampusOne for your placements: rate your skills, get your target job and a plan to get there. ' + link) %>">Share on WhatsApp</a>
+              <form method="POST" action="/campus/cohorts/<%= cohort.id %>/toggle"><button class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;"><%= cohort.open ? 'Close joining' : 'Reopen joining' %></button></form>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">Biggest skill gaps in this group</h2>
+          <% if (!topGaps.length) { %>
+            <p style="font-size: 14px; color: var(--muted); margin: 0;">Shows here once students rate their skills and have a target job.</p>
+          <% } else { %>
+            <% var maxN = topGaps[0].n; topGaps.forEach(function (g) { %>
+              <div style="display: flex; flex-direction: column; gap: 3px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px;"><span><%= g.name %></span><span><%= g.n %> student<%= g.n === 1 ? '' : 's' %></span></div>
+                <div style="height: 8px; background: #EFE6D8; border-radius: 4px;"><div style="height: 8px; width: <%= Math.round(g.n / maxN * 100) %>%; background: var(--accent); border-radius: 4px;"></div></div>
+              </div>
+            <% }) %>
+            <p style="font-size: 12px; color: var(--faint); margin: 4px 0 0;">Plan a class or a ClassCoach test on the top one this week.</p>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="card" id="students" style="overflow-x: auto;">
+        <div style="padding: 18px 20px 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="font-size: 18px;">Students</h2>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px;">
+            <a class="badge <%= !filter ? 'badge-warm' : 'badge-neutral' %>" href="?#students">All</a>
+            <a class="badge <%= filter === 'ready' ? 'badge-warm' : 'badge-neutral' %>" href="?band=ready#students">Ready</a>
+            <a class="badge <%= filter === 'close' ? 'badge-warm' : 'badge-neutral' %>" href="?band=close#students">Close</a>
+            <a class="badge <%= filter === 'risk' ? 'badge-warm' : 'badge-neutral' %>" href="?band=risk#students">At risk</a>
+          </div>
+        </div>
+        <% var shown = students.filter(function (s) { return !filter || s.band.key === filter; }); %>
+        <% if (!shown.length) { %>
+          <div style="padding: 20px; font-size: 14px; color: var(--muted);"><%= students.length ? 'No students in this band.' : 'No students yet — share the link above.' %></div>
+        <% } else { %>
+        <table class="plain">
+          <thead><tr><th>Student</th><th>Target job</th><th>Readiness</th><th>Top gap</th><th>Action</th></tr></thead>
+          <tbody>
+            <% shown.forEach(function (s) { %>
+              <tr>
+                <td><a href="/cx/s/<%= s.token %>" target="_blank" style="font-weight: 600;"><%= s.name %></a><div style="font-size: 12px; color: var(--faint);"><%= [s.degree, s.roll_no && ('Roll ' + s.roll_no)].filter(Boolean).join(' · ') %></div></td>
+                <td style="font-size: 13px; min-width: 200px;">
+                  <form method="POST" action="/campus/students/<%= s.id %>/target">
+                    <select name="job_id" onchange="this.form.submit()" aria-label="Target job for <%= s.name %>" style="padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; max-width: 240px;">
+                      <option value="">— No target —</option>
+                      <% jobs.forEach(function (j) { %><option value="<%= j.id %>" <%= s.target_job_id === j.id ? 'selected' : '' %>><%= j.role %><%= j.company ? ' · ' + j.company : '' %></option><% }) %>
+                    </select>
+                    <noscript><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;">Set</button></noscript>
+                  </form>
+                </td>
+                <td style="font-size: 13px;">
+                  <% if (!s.rated) { %><span class="badge badge-neutral">Skills not rated</span>
+                  <% } else if (!s.target) { %><span class="badge badge-neutral">No target</span>
+                  <% } else { %><strong><%= s.score %></strong> / 100 <span class="badge <%= bandClass[s.band.key] %>"><%= s.band.label %></span><div style="font-size: 12px; color: var(--faint);"><%= s.match.met %> of <%= s.match.total %> skills job-ready</div><% } %>
+                </td>
+                <td style="font-size: 13px;"><%= s.match && s.match.gaps[0] ? s.match.gaps[0].name : '—' %></td>
+                <td style="font-size: 13px;">
+                  <% if (s.phone) { %>
+                  <form method="POST" action="/campus/students/<%= s.id %>/nudge" target="_blank"><button class="btn btn-ghost" style="padding: 6px 10px; font-size: 12px;"><%= s.band.key === 'ready' ? 'Message: ready' : 'Nudge on WhatsApp' %></button></form>
+                  <% if (s.last_nudged_at) { %><div style="font-size: 11px; color: var(--faint); margin-top: 3px;">Last nudged <%= s.last_nudged_at.slice(0, 10) %></div><% } %>
+                  <% } else { %><span style="color: var(--faint);">No phone</span><% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+
+      <div class="card" id="jobs" style="overflow-x: auto;">
+        <div style="padding: 18px 20px 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="font-size: 18px;">Target jobs</h2>
+          <form method="POST" action="/campus/cohorts/<%= cohort.id %>/templates"><button class="btn btn-ghost" style="padding: 7px 12px; font-size: 13px;">Add <%= domain.name %> role templates</button></form>
+        </div>
+        <% if (!jobs.length) { %>
+          <div style="padding: 20px; font-size: 14px; color: var(--muted);">No target jobs yet. Add a real job description below, or the role templates.</div>
+        <% } else { %>
+        <table class="plain">
+          <thead><tr><th>Job</th><th>Skills it asks for</th><th>Students targeting</th><th></th></tr></thead>
+          <tbody>
+            <% jobs.forEach(function (j) { %>
+              <tr>
+                <td><span style="font-weight: 600;"><%= j.role %></span><div style="font-size: 12px; color: var(--faint);"><%= [j.company, j.location, j.salary].filter(Boolean).join(' · ') || (j.source === 'template' ? 'Role template' : '') %></div></td>
+                <td style="font-size: 13px; max-width: 420px;"><%= j.skillNames.join(', ') || '—' %></td>
+                <td style="font-size: 13px;"><%= j.students %></td>
+                <td style="font-size: 13px;"><a href="/campus/jobs/<%= j.id %>">Edit skills</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+
+      <div class="card" id="add-job" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+        <h2 style="font-size: 18px;">Add a job from a real job description</h2>
+        <p style="margin: 0; font-size: 13px; color: var(--muted);">Paste the job description from the company's careers page or a campus drive notice. We pick out the <%= domain.name %> skills it asks for — you check them on the next page.</p>
+        <form method="POST" action="/campus/cohorts/<%= cohort.id %>/jobs" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="grid-2" style="gap: 12px;">
+            <div class="field"><label>Job title *</label><input name="role" required maxlength="120" placeholder="e.g. Payments Risk Analyst"></div>
+            <div class="field"><label>Company</label><input name="company" maxlength="120"></div>
+            <div class="field"><label>Location</label><input name="location" maxlength="80" placeholder="e.g. Bengaluru"></div>
+            <div class="field"><label>Salary</label><input name="salary" maxlength="60" placeholder="e.g. ₹4.5–6 LPA"></div>
+          </div>
+          <div class="field"><label>Job description *</label><textarea name="jd_text" required rows="8" maxlength="12000" placeholder="Paste the full job description here"></textarea></div>
+          <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px;"><input type="checkbox" name="use_ai" value="1" style="margin-top: 3px;"> Also use AI to read the skills (1 AI credit) — better for job descriptions that describe skills in their own words</label>
+          <div><button class="btn btn-primary" type="submit">Add job</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

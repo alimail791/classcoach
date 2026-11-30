@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Hiring & placements — ' + cohort.title }) %></head>
+<body>
+<% var slClass = { shortlisted: 'badge-neutral', interview: 'badge-warm', offer: 'badge-good', rejected: 'badge-neutral' }; %>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= cohort.title %></h1></div>
+      <a class="btn btn-ghost" href="/campus/cohorts/<%= cohort.id %>/naac-placements.csv" style="padding: 9px 14px;">Placements CSV for NAAC / IQAC One</a>
+    </div>
+    <div class="content">
+      <%- include('partials/campus_tabs', { cohort: cohort, tab: tab }) %>
+      <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+
+      <div class="grid-4">
+        <div class="card stat-card"><span class="label">Students placed</span><span class="value"><%= summary.placed %></span><span class="sub">this group</span></div>
+        <div class="card stat-card"><span class="label">Highest package</span><span class="value"><%= summary.highest ? summary.highest : '—' %></span><span class="sub">₹ lakh per year</span></div>
+        <div class="card stat-card"><span class="label">Median package</span><span class="value"><%= summary.median ? summary.median : '—' %></span><span class="sub">₹ lakh per year</span></div>
+        <% if (cohort.fee_model === 'ppa') { %>
+          <div class="card stat-card"><span class="label">Pay-after-placement fees</span><span class="value" style="font-size: 26px;"><%= rupees(summary.fees) %></span><span class="sub">due for placed students</span></div>
+        <% } else { %>
+          <div class="card stat-card"><span class="label">Open offers</span><span class="value"><%= offers.length %></span><span class="sub">mark them placed below</span></div>
+        <% } %>
+      </div>
+
+      <div class="card" style="padding: 22px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+        <img src="<%= hireQr %>" alt="QR code for the Hire from us page" width="130" height="130" style="border: 1px solid var(--line); border-radius: 8px;">
+        <div style="flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 8px;">
+          <h2 style="font-size: 19px;">Hire from us</h2>
+          <p style="margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5;">Send this link to companies. They post a fresher opening with its job description; you approve it, shortlist your best-matched students, and the company gets a private page to review them and mark interviews and offers.</p>
+          <input readonly value="<%= hireLink %>" onclick="this.select()" aria-label="Hire from us link" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent('Hiring freshers for ' + domain.name + ' roles? Post your opening to ' + (cohort.college || 'our college') + ' and get a shortlist of job-ready students: ' + hireLink) %>">Share on WhatsApp</a>
+            <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="mailto:?subject=<%= encodeURIComponent('Hire ' + domain.name + ' freshers from ' + (cohort.college || 'our college')) %>&body=<%= encodeURIComponent('Hello,\n\nWe track every final-year student\'s readiness for ' + domain.name + ' roles against real job descriptions. Post your fresher opening here and we will send you a shortlist of students who match it:\n' + hireLink + '\n\nRegards,\nPlacement cell') %>">Email a company</a>
+          </div>
+        </div>
+      </div>
+
+      <% if (pending.length) { %>
+      <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px; border-color: var(--accent);">
+        <h2 style="font-size: 19px;">New openings from companies — approve to show students</h2>
+        <% pending.forEach(function (j) { %>
+          <div style="border-top: 1px solid var(--line); padding-top: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="min-width: 0; flex: 1 1 320px;">
+              <strong><%= j.role %></strong> · <%= j.company %><%= j.openings ? ' · ' + j.openings + ' openings' : '' %>
+              <div style="font-size: 13px; color: var(--muted);"><%= [j.location, j.salary].filter(Boolean).join(' · ') %></div>
+              <div style="font-size: 13px; color: var(--muted);">Posted by <%= j.recruiter_name %> · <a href="mailto:<%= j.recruiter_email %>"><%= j.recruiter_email %></a><%= j.recruiter_phone ? ' · ' + j.recruiter_phone : '' %></div>
+              <div style="font-size: 12px; color: var(--faint);"><%= j.skills.length %> skills found in the job description</div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;">
+              <form method="POST" action="/campus/jobs/<%= j.id %>/approve"><button class="btn btn-primary" style="padding: 8px 12px; font-size: 13px;">Approve</button></form>
+              <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/campus/jobs/<%= j.id %>">Check skills</a>
+              <form method="POST" action="/campus/jobs/<%= j.id %>/delete" onsubmit="return confirm('Reject and remove this opening?');"><button class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;">Reject</button></form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      <% } %>
+
+      <% if (offers.length) { %>
+      <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="font-size: 19px;">Offers made by companies</h2>
+        <% offers.forEach(function (o) { %>
+          <form method="POST" action="/campus/students/<%= o.student.id %>/placed" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px;">
+            <div style="flex: 1 1 200px;"><strong><%= o.student.name %></strong><div style="font-size: 13px; color: var(--muted);"><%= o.job ? o.job.role + ' · ' + o.job.company : '' %></div></div>
+            <input type="hidden" name="company" value="<%= o.job ? o.job.company : '' %>"><input type="hidden" name="role" value="<%= o.job ? o.job.role : '' %>">
+            <div class="field" style="width: 150px;"><label>Salary (₹ LPA)</label><input name="ctc" inputmode="decimal" required placeholder="e.g. 4.5"></div>
+            <button class="btn btn-primary" style="padding: 9px 14px; font-size: 13px;">Mark placed</button>
+          </form>
+        <% }) %>
+      </div>
+      <% } %>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <h2 style="font-size: 19px;">Openings and shortlists</h2>
+        <% if (!openings.length) { %>
+          <div class="card" style="padding: 20px; font-size: 14px; color: var(--muted);">No company openings yet. Share your Hire from us link, or add a job with a company name on the Students & jobs tab.</div>
+        <% } %>
+        <% openings.forEach(function (j) { %>
+          <div class="card" id="job<%= j.id %>" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+              <div><strong style="font-size: 16px;"><%= j.role %></strong> · <%= j.company %><div style="font-size: 13px; color: var(--muted);"><%= [j.location, j.salary, j.openings ? j.openings + ' openings' : ''].filter(Boolean).join(' · ') %></div></div>
+              <% if (j.recruiterLink) { %>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                  <input readonly value="<%= j.recruiterLink %>" onclick="this.select()" aria-label="Company's shortlist link" style="padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; width: 260px;">
+                  <% if (j.recruiter_email) { %><a class="btn btn-ghost" style="padding: 7px 10px; font-size: 12px;" href="mailto:<%= j.recruiter_email %>?subject=<%= encodeURIComponent('Shortlist for ' + j.role + ' from ' + (cohort.college || 'our college')) %>&body=<%= encodeURIComponent('Hello ' + (j.recruiter_name || '') + ',\n\nHere is your shortlist of students for ' + j.role + '. Open their profiles and resumes, and mark interviews and offers here:\n' + j.recruiterLink + '\n\nRegards,\nPlacement cell') %>">Email to company</a><% } %>
+                </div>
+              <% } %>
+            </div>
+            <% if (j.listed.length) { %>
+              <table class="plain">
+                <thead><tr><th>Shortlisted</th><th>Company's status</th><th></th></tr></thead>
+                <tbody>
+                  <% j.listed.forEach(function (x) { %>
+                    <tr><td><strong><%= x.student.name %></strong> <span style="font-size: 12px; color: var(--faint);"><%= x.student.degree %></span></td>
+                      <td><span class="badge <%= slClass[x.status] %>"><%= x.label %></span></td>
+                      <td><form method="POST" action="/campus/shortlist/<%= x.id %>/delete"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;">Remove</button></form></td></tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            <% } %>
+            <% if (j.candidates.length) { %>
+              <form method="POST" action="/campus/jobs/<%= j.id %>/shortlist" style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-size: 13px; font-weight: 600; color: var(--muted);">Best matches not yet shortlisted</span>
+                <% j.candidates.forEach(function (c) { %>
+                  <label style="display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--line);">
+                    <input type="checkbox" name="student_ids" value="<%= c.s.id %>" <%= c.m.pct >= cohort.ready_threshold ? 'checked' : '' %>>
+                    <span style="flex: 1;"><strong><%= c.s.name %></strong> <span style="font-size: 12px; color: var(--faint);"><%= c.s.degree %></span></span>
+                    <span style="font-weight: 700;"><%= c.m.pct %>% match</span>
+                    <span class="badge <%= c.m.pct >= cohort.ready_threshold ? 'badge-good' : 'badge-neutral' %>"><%= c.m.met %>/<%= c.m.total %> skills</span>
+                  </label>
+                <% }) %>
+                <div><button class="btn btn-primary" style="padding: 8px 14px; font-size: 13px;">Shortlist ticked students</button></div>
+              </form>
+            <% } else if (!j.listed.length) { %>
+              <p style="margin: 0; font-size: 13px; color: var(--muted);">No students have rated their skills yet.</p>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+
+      <div class="card" id="placements" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+        <h2 style="font-size: 19px;">Placements</h2>
+        <form method="POST" action="/campus/cohorts/<%= cohort.id %>/placed" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+          <div class="field" style="flex: 1 1 180px;"><label for="student">Student</label><select id="student" name="student" required><option value="">Choose…</option><% notPlaced.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %><%= s.roll_no ? ' (' + s.roll_no + ')' : '' %></option><% }) %></select></div>
+          <div class="field" style="flex: 1 1 160px;"><label for="pc">Company</label><input id="pc" name="company" required maxlength="120"></div>
+          <div class="field" style="flex: 1 1 160px;"><label for="pr">Role</label><input id="pr" name="role" maxlength="120"></div>
+          <div class="field" style="width: 130px;"><label for="ctc">Salary (₹ LPA)</label><input id="ctc" name="ctc" required inputmode="decimal" placeholder="e.g. 4.5"></div>
+          <div class="field" style="width: 160px;"><label for="pd">Offer date</label><input id="pd" name="date" type="date"></div>
+          <button class="btn btn-primary" type="submit">Mark placed</button>
+        </form>
+        <% if (placed.length) { %>
+        <div style="overflow-x: auto;">
+        <table class="plain">
+          <thead><tr><th>Student</th><th>Company & role</th><th>Package</th><th>Date</th><% if (cohort.fee_model === 'ppa') { %><th>Fee (pay after placement)</th><% } %><th></th></tr></thead>
+          <tbody>
+            <% placed.forEach(function (s) { %>
+              <tr><td><strong><%= s.name %></strong><div style="font-size: 12px; color: var(--faint);"><%= s.degree %></div></td>
+                <td style="font-size: 13px;"><%= s.placed_company %><%= s.placed_role ? ' · ' + s.placed_role : '' %></td>
+                <td style="font-size: 13px;"><%= lpa(s.placed_ctc) %></td>
+                <td style="font-size: 13px;"><%= s.placed_at %></td>
+                <% if (cohort.fee_model === 'ppa') { %><td style="font-size: 13px;"><%= rupees(slabFor(s.placed_ctc).fee) %> <span style="color: var(--faint);">(<%= slabFor(s.placed_ctc).label %>)</span></td><% } %>
+                <td><form method="POST" action="/campus/students/<%= s.id %>/placed"><input type="hidden" name="clear" value="1"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 12px;">Undo</button></form></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+        </div>
+        <% } else { %>
+          <p style="margin: 0; font-size: 14px; color: var(--muted);">No placements recorded yet.</p>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

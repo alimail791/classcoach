@@ -25,6 +25,8 @@ const instituteRoutes = require('./routes/institute');
 const careerRoutes = require('./routes/career');
 const paperRoutes = require('./routes/papers');
 const omrRoutes = require('./routes/omr');
+const campusRoutes = require('./routes/campus');
+const campusHiringRoutes = require('./routes/campus_hiring');
 const { seedBank } = require('./lib/bank');
 const { startInactivityScheduler } = require('./lib/inactivity');
 const { trackEnabled, njTiers, genTiers, instTiers } = require('./lib/plans');
@@ -64,6 +66,13 @@ app.locals.landingPages = LANDING_PAGES;
 // request, so classcoach.in / Railway domains never become the canonical.
 const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
 
+// campus.classcoach.in is CampusOne's short address: send it to the
+// CampusOne pages on the main site (one login, one session cookie).
+app.use((req, res, next) => {
+  if (/^campus\./i.test(req.hostname)) return res.redirect(301, SITE_ORIGIN + (req.path === '/' ? '/campus' : req.originalUrl));
+  next();
+});
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
@@ -86,7 +95,7 @@ app.use(
 // for students, parents and tokenised links (reports, join, password reset,
 // magic links) are excluded so children's activity and secret URLs are never
 // sent to Google.
-const NO_ANALYTICS = /^\/(student|parent|r|join|reset-password|report|m|magic|unsubscribe|play|live|c|career-report|embed)(\/|$)/;
+const NO_ANALYTICS = /^\/(student|parent|r|join|reset-password|report|m|magic|unsubscribe|play|live|c|career-report|embed|cx|hire)(\/|$)/;
 app.use((req, res, next) => {
   res.locals.gaId = NO_ANALYTICS.test(req.path) ? '' : 'G-XVCD3VF3BY';
   next();
@@ -160,6 +169,9 @@ app.get('/robots.txt', (req, res) => {
       'Disallow: /admin',
       'Disallow: /live',
       'Disallow: /career',
+      'Disallow: /campus',
+      'Disallow: /cx',
+      'Disallow: /hire',
       'Disallow: /papers',
       'Disallow: /c/',
       'Disallow: /play',
@@ -277,6 +289,8 @@ app.use('/', blogRoutes);
 app.use('/', careerRoutes);
 app.use('/', paperRoutes);
 app.use('/', omrRoutes);
+app.use('/', campusRoutes); // CampusOne: campus career readiness (/campus, student pages /cx)
+app.use('/', campusHiringRoutes); // CampusOne: companies, Hire from us (/hire), placements, job coach
 app.use('/', require('./routes/freeTools'));
 
 app.use((req, res) => {

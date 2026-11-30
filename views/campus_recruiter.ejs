@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Shortlist — ' + job.role }) %></head>
+<body>
+<% var slClass = { shortlisted: 'badge-neutral', interview: 'badge-warm', offer: 'badge-good', rejected: 'badge-neutral' }; %>
+<div style="max-width: 900px; margin: 0 auto; padding: 28px 16px 60px; display: flex; flex-direction: column; gap: 18px;">
+  <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 28 }) %><span style="font-family: 'Newsreader', serif; font-size: 18px;">CampusOne <span style="color: var(--faint); font-size: 14px;">shortlist</span></span></div>
+  <div>
+    <h1 style="font-size: 28px;"><%= job.role %> · <%= job.company %></h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted);">Students from <%= cohort.college || cohort.title %><%= job.status === 'pending' ? ' — your opening is waiting for the placement cell to approve it' : '' %>.</p>
+  </div>
+  <div class="card" style="padding: 18px 22px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+    <strong style="color: var(--ink);">Skills you asked for:</strong> <%= job.skillNames.join(', ') || '—' %><br>
+    Match % counts each of these skills up to job-ready, from the student's skill board. Please mark interviews and offers below — the placement cell sees them right away.
+  </div>
+  <% if (!rows.length) { %>
+    <div class="card" style="padding: 22px; font-size: 15px; color: var(--muted);">No students shortlisted yet. The placement cell will add them here — keep this link.</div>
+  <% } %>
+  <% rows.forEach(function (r) { %>
+    <div class="card" id="s<%= r.slId %>" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline;">
+        <div><strong style="font-size: 17px;"><%= r.name %></strong> <span style="font-size: 13px; color: var(--faint);"><%= r.degree %></span></div>
+        <div style="display: flex; gap: 8px; align-items: center;"><span style="font-family: 'Newsreader', serif; font-size: 24px;"><%= r.m.pct %>%</span><span style="font-size: 13px; color: var(--muted);">match · <%= r.m.met %>/<%= r.m.total %> skills job-ready</span></div>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);">
+        <% if (r.m.have.length) { %><strong style="color: var(--ink);">Job-ready:</strong> <%= r.m.have.map(function (h) { return h.name; }).join(', ') %><br><% } %>
+        <% if (r.m.gaps.length) { %><strong style="color: var(--ink);">Still building:</strong> <%= r.m.gaps.map(function (g) { return g.name; }).join(', ') %><% } %>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <a class="btn btn-ghost" style="padding: 7px 12px; font-size: 13px;" href="/hire/r/<%= token %>/candidates/<%= r.slId %>/resume">View resume</a>
+        <span class="badge <%= slClass[r.slStatus] %>"><%= r.label %></span>
+        <% ['interview', 'offer', 'rejected'].forEach(function (st) { if (st !== r.slStatus) { %>
+          <form method="POST" action="/hire/r/<%= token %>/candidates/<%= r.slId %>"><input type="hidden" name="status" value="<%= st %>"><button class="btn <%= st === 'offer' ? 'btn-primary' : 'btn-ghost' %>" style="padding: 7px 12px; font-size: 13px;"><%= st === 'interview' ? 'Invite to interview' : st === 'offer' ? 'Offer made' : 'Not selected' %></button></form>
+        <% } }) %>
+      </div>
+    </div>
+  <% }) %>
+  <p style="font-size: 12px; color: var(--faint);">Student details on this page are shared with you for this opening only. Please don't share this link.</p>
+</div>
+</body>
+</html>

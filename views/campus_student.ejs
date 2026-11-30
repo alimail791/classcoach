@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'My career plan — CampusOne' }) %></head>
+<body>
+<% var bandClass = { ready: 'badge-good', close: 'badge-warm', risk: 'badge-neutral' }; %>
+<div style="max-width: 820px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 18px;">
+  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+    <%- include('partials/logo', { size: 28 }) %>
+    <span style="font-family: 'Newsreader', serif; font-size: 18px;">CampusOne</span>
+    <span style="font-size: 13px; color: var(--faint);"><%= cohort.college || cohort.title %> · <%= domain.name %></span>
+  </div>
+
+  <div>
+    <h1 style="font-size: 28px;">Hi <%= s.name.split(' ')[0] %><%= s.target ? ', you’re ' + s.score + '% ready for your target job' : '' %></h1>
+  </div>
+
+  <nav aria-label="My CampusOne" style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/coach">💬 Job coach</a>
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/companies">🏢 Companies</a>
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/resume">📄 Resume</a>
+  </nav>
+
+  <% if (s.placed_at) { %>
+    <div class="flash flash-ok"><strong>Congratulations!</strong> You're placed at <%= s.placed_company %><%= s.placed_role ? ' as ' + s.placed_role : '' %>.</div>
+  <% } %>
+
+  <% if (welcome) { %>
+    <div class="flash flash-ok" style="display: flex; flex-direction: column; gap: 8px;">
+      <span><strong>Save this page.</strong> It's your personal link — bookmark it or send it to yourself on WhatsApp. You can also get back by entering your group code and the same phone number.</span>
+      <a class="btn btn-ghost" style="align-self: flex-start; padding: 7px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent('My CampusOne career plan: ' + pageUrl) %>">Send the link to myself on WhatsApp</a>
+    </div>
+  <% } %>
+  <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
+
+  <% if (s.rated && s.target) { %>
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px; background: #211C15; color: #FBF6EE; border-color: #211C15;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #F2C48D;">TARGET JOB</span>
+      <span style="font-family: 'Newsreader', serif; font-size: 24px;"><%= s.target.role %></span>
+      <span style="font-size: 14px; color: #D9CFBF;"><%= [s.target.company, s.target.location, s.target.salary].filter(Boolean).join(' · ') || 'Role profile' %></span>
+      <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+        <span style="font-family: 'Newsreader', serif; font-size: 44px; line-height: 1;"><%= s.score %></span><span style="color: #D9CFBF;">/ 100 readiness</span>
+        <span class="badge <%= bandClass[s.band.key] %>"><%= s.band.label %></span>
+      </div>
+      <div style="height: 10px; background: #3D342A; border-radius: 99px;"><div style="height: 10px; width: <%= s.score %>%; background: #F2A93B; border-radius: 99px;"></div></div>
+      <span style="font-size: 13px; color: #D9CFBF;"><%= s.match.met %> of <%= s.match.total %> skills job-ready · ready to apply at <%= cohort.ready_threshold %></span>
+    </div>
+
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="font-size: 20px;"><%= s.match.gaps.length ? 'Your plan: close these gaps' : 'No gaps left for this job' %></h2>
+      <% if (!s.match.gaps.length) { %>
+        <p style="margin: 0; font-size: 14px; color: var(--muted);">You rate yourself job-ready on every skill this job asks for. Polish your resume and tell your placement officer you're ready.</p>
+      <% } %>
+      <% s.match.gaps.forEach(function (g, i) { %>
+        <div style="border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 15px;"><strong><%= i + 1 %>. <%= g.name %></strong><span style="color: var(--faint); font-size: 13px;"><%= levels[g.level].label %> → <%= levels[jobReady].label %></span></div>
+          <span style="font-size: 14px; color: var(--muted); line-height: 1.5;"><%= g.practice %></span>
+        </div>
+      <% }) %>
+      <% if (s.match.gaps.length) { %><p style="margin: 4px 0 0; font-size: 12px; color: var(--faint);">When you've worked on a skill, update your skill board below — your readiness goes up.</p><% } %>
+    </div>
+
+    <a href="/cx/s/<%= s.token %>/resume" class="card" style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink);">
+      <span><strong>Resume builder</strong><br><span style="font-size: 13px; color: var(--muted);">Build an ATS-friendly resume and check it against this job's keywords.</span></span>
+      <span class="btn btn-primary" style="padding: 9px 14px;">Open</span>
+    </a>
+  <% } else if (!s.rated) { %>
+    <div class="card" style="padding: 18px 22px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+      <strong style="color: var(--ink);">Step 1 of 2: rate your skills honestly.</strong> We use them to find the job you match best and what's missing. Your placement officer may check them with tests.
+    </div>
+  <% } %>
+
+  <% if (s.rated && ranked.length) { %>
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 4px;">
+      <h2 style="font-size: 20px; margin-bottom: 8px;">Jobs in your group, best match first</h2>
+      <% ranked.forEach(function (r) { var j = r.job; var mine = s.target_job_id === j.id; %>
+        <div style="border-top: 1px solid var(--line); padding: 12px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div style="min-width: 0; flex: 1 1 220px;">
+            <div style="font-weight: 600; font-size: 15px;"><%= j.role %></div>
+            <div style="font-size: 12px; color: var(--faint);"><%= [j.company, j.location, j.salary].filter(Boolean).join(' · ') || 'Role profile' %> · <%= r.match.met %>/<%= r.match.total %> skills job-ready</div>
+          </div>
+          <span style="font-family: 'Newsreader', serif; font-size: 22px;"><%= r.match.pct %>%</span>
+          <% if (mine) { %><span class="badge badge-good">Your target</span>
+          <% } else { %>
+            <form method="POST" action="/cx/s/<%= s.token %>/target"><input type="hidden" name="job_id" value="<%= j.id %>"><button class="btn btn-ghost" style="padding: 7px 12px; font-size: 13px;">Make this my target</button></form>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  <% } else if (s.rated && !jobs.length) { %>
+    <div class="flash flash-error">Your placement officer hasn't added target jobs yet. Your skill board is saved — check back soon.</div>
+  <% } %>
+
+  <form method="POST" action="/cx/s/<%= s.token %>/skills" class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;" id="skills">
+    <h2 style="font-size: 20px;">Your skill board</h2>
+    <p style="margin: 0 0 6px; font-size: 13px; color: var(--muted);">“Job-ready” means you could use the skill on the job from day one.</p>
+    <% boardSkills.forEach(function (k) { var cur = s.skills[k.key]; %>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap;">
+        <label for="skill_<%= k.key %>" style="font-size: 15px; font-weight: 600; flex: 1; min-width: 160px;"><%= k.name %></label>
+        <select id="skill_<%= k.key %>" name="skill_<%= k.key %>" style="padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; background: #FFFFFF; min-width: 160px;">
+          <% levels.forEach(function (l) { %><option value="<%= l.v %>" <%= (cur === undefined ? 0 : cur) === l.v ? 'selected' : '' %>><%= l.label %></option><% }) %>
+        </select>
+      </div>
+    <% }) %>
+    <button class="btn btn-primary" type="submit" style="margin-top: 8px;"><%= s.rated ? 'Update my skill board' : 'Save and see my matches' %></button>
+  </form>
+</div>
+</body>
+</html>

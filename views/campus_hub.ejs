@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'CampusOne Careers — ClassCoach' }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar"><h1 style="font-size: 17px;">CampusOne Careers</h1></div>
+    <div class="content">
+      <p style="margin:0;font-size:14px;color:var(--muted);max-width:760px;line-height:1.6;">
+        Take each final-year student from degree to one clear target job. Add real job descriptions for your domain, students rate their skills and see their match,
+        get a gap plan and build an ATS-friendly resume — and you see who is ready, who is close and who needs a nudge.
+      </p>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+
+      <div class="grid-2" style="align-items: start;">
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+          <h2 style="font-size: 19px;">Start a new group</h2>
+          <form method="POST" action="/campus/cohorts" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="field"><label>Group name</label><input name="title" required maxlength="120" placeholder="e.g. B.Com final year 2026–27"></div>
+            <div class="field"><label>College (shown to students)</label><input name="college" maxlength="160" placeholder="e.g. St. Joseph's College of Commerce"></div>
+            <div class="grid-2" style="gap: 12px;">
+              <div class="field"><label>Domain</label>
+                <select name="domain"><% domains.forEach(function (d) { %><option value="<%= d.key %>"><%= d.name %></option><% }) %></select></div>
+              <div class="field"><label>Ready to apply at</label>
+                <select name="ready_threshold"><% [70, 75, 80, 85, 90].forEach(function (n) { %><option value="<%= n %>" <%= n === 80 ? 'selected' : '' %>><%= n %> / 100</option><% }) %></select></div>
+            </div>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px;"><input type="checkbox" name="templates" value="1" checked style="margin-top: 3px;"> Start with this domain's common fresher roles (you can add real job descriptions next)</label>
+            <button class="btn btn-primary" type="submit">Create group</button>
+          </form>
+        </div>
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 19px;">How it works</h2>
+          <ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: var(--muted);">
+            <li>Create a group for one department and domain.</li>
+            <li>Paste real job descriptions — the skills are picked out for you.</li>
+            <li>Share the link or QR. Students rate their skills on a phone.</li>
+            <li>Each student gets the job they match best as a starting target, a gap plan and a resume check.</li>
+            <li>You track readiness, change targets and nudge students on WhatsApp.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card" style="overflow-x: auto;">
+        <% if (!cohorts.length) { %>
+          <div style="padding: 20px; font-size: 14px; color: var(--muted);">No groups yet. Create one above.</div>
+        <% } else { %>
+        <table class="plain">
+          <thead><tr><th>Group</th><th>Domain</th><th>Code</th><th>Target jobs</th><th>Students</th><th>Status</th></tr></thead>
+          <tbody>
+            <% cohorts.forEach(function (c) { %>
+              <tr>
+                <td><a href="/campus/cohorts/<%= c.id %>" style="font-weight: 600;"><%= c.title %></a><div style="font-size: 12px; color: var(--faint);"><%= c.college %></div></td>
+                <td style="font-size: 13px;"><%= c.domainName %></td>
+                <td style="font-size: 13px; letter-spacing: 1px;"><%= c.code %></td>
+                <td style="font-size: 13px;"><%= c.jobs %></td>
+                <td style="font-size: 13px;"><%= c.students %></td>
+                <td><span class="badge <%= c.open ? 'badge-good' : 'badge-neutral' %>"><%= c.open ? 'Open' : 'Closed' %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

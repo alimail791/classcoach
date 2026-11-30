@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Company finder — ' + cohort.title }) %></head>
+<body>
+<% var statusClass = { partner: 'badge-good', contacted: 'badge-warm', researching: 'badge-neutral', not_hiring: 'badge-neutral' }; %>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar"><div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= cohort.title %></h1></div></div>
+    <div class="content">
+      <%- include('partials/campus_tabs', { cohort: cohort, tab: tab }) %>
+      <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+
+      <div>
+        <h2 style="font-size: 22px;">Top hiring companies for <%= domain.name %></h2>
+        <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted); max-width: 780px; line-height: 1.6;">
+          Build your list of the companies that hire <%= domain.name %> freshers — aim for 100. Students see it on their plan.
+          Companies that post an opening through your <a href="/campus/cohorts/<%= cohort.id %>/hiring">Hire from us link</a> or hire a student are added and marked as hiring partners automatically.
+        </p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card stat-card"><span class="label">Companies listed</span><span class="value"><%= companies.length %></span><span class="sub">target: 100</span></div>
+        <div class="card stat-card"><span class="label">Hiring partners</span><span class="value"><%= counts.partner || 0 %></span><span class="sub">posted or hired</span></div>
+        <div class="card stat-card"><span class="label">Contacted</span><span class="value"><%= counts.contacted || 0 %></span><span class="sub">follow up</span></div>
+        <div class="card stat-card"><span class="label">Researching</span><span class="value"><%= counts.researching || 0 %></span><span class="sub">not contacted yet</span></div>
+      </div>
+
+      <div class="grid-2" style="align-items: start;">
+        <form method="POST" action="/campus/cohorts/<%= cohort.id %>/companies" class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+          <h3 style="font-size: 17px;">Add a company</h3>
+          <div class="grid-2" style="gap: 10px;">
+            <div class="field"><label>Company name *</label><input name="name" required maxlength="120"></div>
+            <div class="field"><label>Sector</label><input name="sector" maxlength="80" placeholder="e.g. Payments"></div>
+            <div class="field"><label>City</label><input name="city" maxlength="80"></div>
+            <div class="field"><label>Website / careers page</label><input name="website" maxlength="200"></div>
+            <div class="field"><label>Fresher roles</label><input name="roles" maxlength="300" placeholder="e.g. Risk analyst, KYC analyst"></div>
+            <div class="field"><label>Hiring months</label><input name="hiring_months" maxlength="80" placeholder="e.g. Aug–Oct"></div>
+          </div>
+          <div class="field"><label>Status</label><select name="status"><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= k === 'researching' ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select></div>
+          <div><button class="btn btn-primary" type="submit">Add company</button></div>
+        </form>
+        <form method="POST" action="/campus/cohorts/<%= cohort.id %>/companies/import" class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+          <h3 style="font-size: 17px;">Paste many from a spreadsheet</h3>
+          <p style="margin: 0; font-size: 13px; color: var(--muted);">One company per line, in this column order (copy the columns from Excel or Google Sheets and save as CSV, or type with commas):<br><code>Company, Sector, City, Website, Fresher roles, Hiring months</code></p>
+          <div class="field"><textarea name="csv" rows="7" placeholder="ABC Payments, Payments, Bengaluru, abcpay.example, Risk analyst, Aug–Oct"></textarea></div>
+          <div><button class="btn btn-ghost" type="submit">Import list</button></div>
+        </form>
+      </div>
+
+      <div class="card" style="overflow-x: auto;">
+        <% if (!companies.length) { %>
+          <div style="padding: 20px; font-size: 14px; color: var(--muted);">No companies yet. Add them above.</div>
+        <% } else { %>
+        <table class="plain">
+          <thead><tr><th>Company</th><th>Fresher roles</th><th>Hiring</th><th>Jobs listed</th><th>Status & notes</th><th></th></tr></thead>
+          <tbody>
+            <% companies.forEach(function (c) { %>
+              <tr id="c<%= c.id %>">
+                <td><strong><%= c.name %></strong><div style="font-size: 12px; color: var(--faint);"><%= [c.sector, c.city].filter(Boolean).join(' · ') %></div>
+                  <% if (c.website) { %><a style="font-size: 12px;" href="<%= /^https?:\/\//.test(c.website) ? c.website : 'https://' + c.website %>" target="_blank" rel="noopener nofollow">Website</a><% } %></td>
+                <td style="font-size: 13px; max-width: 220px;"><%= c.roles || '—' %></td>
+                <td style="font-size: 13px;"><%= c.hiring_months || '—' %></td>
+                <td style="font-size: 13px;"><%= c.jobs %></td>
+                <td style="font-size: 13px; min-width: 240px;">
+                  <form method="POST" action="/campus/companies/<%= c.id %>" style="display: flex; flex-direction: column; gap: 6px;">
+                    <select name="status" aria-label="Status of <%= c.name %>" style="padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px;"><% Object.keys(STATUS).forEach(function (k) { %><option value="<%= k %>" <%= c.status === k ? 'selected' : '' %>><%= STATUS[k] %></option><% }) %></select>
+                    <input name="notes" value="<%= c.notes %>" maxlength="500" placeholder="Notes (contact person, next step)" aria-label="Notes for <%= c.name %>" style="padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px;">
+                    <button class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px; align-self: flex-start;">Save</button>
+                  </form>
+                </td>
+                <td><form method="POST" action="/campus/companies/<%= c.id %>/delete" onsubmit="return confirm('Remove <%= c.name.replace(/'/g, '') %> from the list?');"><button class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;" aria-label="Remove <%= c.name %>">Remove</button></form></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

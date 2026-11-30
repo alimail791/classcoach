@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Job coach — CampusOne' }) %></head>
+<body>
+<div style="max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 14px;">
+  <a href="/cx/s/<%= s.token %>" style="font-size: 14px;">← My career plan</a>
+  <div>
+    <h1 style="font-size: 26px;">Your job coach</h1>
+    <p style="margin: 4px 0 0; font-size: 13px; color: var(--muted);">Knows your target job, skill gaps and resume. <%= aiOn ? (aiLeft ? aiLeft + ' AI answers left today.' : 'AI answers are used up for today — you\'ll get answers from your plan until tomorrow.') : '' %></p>
+  </div>
+  <div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px; min-height: 260px;">
+    <% if (!msgs.length) { %>
+      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #F4EEE4; align-self: flex-start; max-width: 88%; font-size: 15px; line-height: 1.5;">Hi <%= s.name.split(' ')[0] %>! Ask me anything about getting your target job<%= s.target ? ' — ' + s.target.role : '' %>, or tap a question below.</p>
+    <% } %>
+    <% msgs.forEach(function (m) { %>
+      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; max-width: 88%; font-size: 15px; line-height: 1.5; white-space: pre-line; <%= m.role === 'student' ? 'align-self: flex-end; background: var(--ink); color: #FBF6EE;' : 'align-self: flex-start; background: #F4EEE4;' %>"><%= m.text %></p>
+    <% }) %>
+    <span id="end"></span>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <% quick.forEach(function (q) { %>
+      <form method="POST" action="/cx/s/<%= s.token %>/coach"><input type="hidden" name="q" value="<%= q %>"><button class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;"><%= q %></button></form>
+    <% }) %>
+  </div>
+  <form method="POST" action="/cx/s/<%= s.token %>/coach" style="display: flex; gap: 8px;">
+    <label for="q" style="position: absolute; left: -9999px;">Your question</label>
+    <input id="q" name="q" required maxlength="600" placeholder="Type your question" style="flex: 1; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px;">
+    <button class="btn btn-primary" type="submit">Send</button>
+  </form>
+  <p style="margin: 0; font-size: 12px; color: var(--faint);">The coach gives guidance, not job guarantees. Your placement officer can see your plan.</p>
+</div>
+</body>
+</html>
