@@ -10,8 +10,14 @@
       <p style="font-size: 16px; line-height: 1.6; color: var(--muted); margin: 0;">Type the class, subject and chapters. In about a minute you get a printable question paper with MCQs, short and long answer questions, plus an answer key and marking scheme.</p>
     </div>
 
-    <% if (error) { %>
-      <div class="flash flash-error"><%= error %><% if (/account/.test(error)) { %> <a href="/signup?src=free-paper-limit" style="font-weight: 700;">Create a free account →</a><% } %></div>
+    <% if (error && typeof limitReached !== 'undefined' && limitReached) { %>
+      <div class="flash flash-ok" style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+        <strong style="font-size: 16px;">You've used today's free papers. Keep going with a free account.</strong>
+        <span>Make unlimited papers in your ClassCoach account for 1 month, free. No card needed. Your papers, answer keys and student marks stay saved.</span>
+        <a href="/signup?next=/papers&src=free-paper-limit" class="btn btn-primary">Create free account &amp; continue →</a>
+      </div>
+    <% } else if (error) { %>
+      <div class="flash flash-error"><%= error %><% if (/account/.test(error)) { %> <a href="/signup?next=/papers&src=free-paper-limit" style="font-weight: 700;">Create a free account →</a><% } %></div>
     <% } %>
 
     <%- include('partials/free_paper_form') %>

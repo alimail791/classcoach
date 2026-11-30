@@ -8,6 +8,8 @@ const mailer = require('../lib/mailer');
 const { createInstitute } = require('../lib/institutes');
 const signupGuard = require('../lib/signupGuard');
 const tracking = require('../lib/tracking');
+const google = require('../lib/googleAuth');
+const { completeSignup } = require('../lib/signupComplete');
 
 const router = express.Router();
 
@@ -73,11 +75,22 @@ const AFTER_SIGNUP = ['/career', '/papers', '/campus'];
 // Pages a landing page may send a returning teacher to after login (?next=/campus).
 const AFTER_LOGIN = ['/campus'];
 
+// Settings the signup page needs to draw the "Continue with Google" button.
+function googleView(req) {
+  if (!google.enabled()) return { googleClientId: '', googleLoginUri: '' };
+  const host = req.get('host');
+  return { googleClientId: google.clientId(), googleLoginUri: `https://${host}/auth/google/callback` };
+}
+
 router.get('/signup', (req, res) => {
   tracking.event(req, 'signup_view');
   if (AFTER_SIGNUP.includes(req.query.next)) req.session.afterSignup = req.query.next;
+  // Kept for "Continue with Google", which can't carry form fields.
+  if (req.query.ref) req.session.signupRef = String(req.query.ref).slice(0, 40);
+  if (req.query.track === 'neet_jee') req.session.signupTrack = 'neet_jee';
   res.render('signup', {
-    error: null,
+    ...googleView(req),
+    error: req.query.google === 'failed' ? 'Google sign-in didn\'t work just now. Please try again, or sign up with your email below.' : null,
     refCode: req.query.ref || '',
     track: req.query.track === 'neet_jee' ? 'neet_jee' : 'general',
     accountType: req.query.type === 'institute' ? 'institute' : 'teacher',
@@ -96,7 +109,7 @@ router.post('/signup', (req, res) => {
     if (record && (email || phone)) tracking.recordAttempt(req, { name, email, phone, accountType, status: 'failed', error });
     // Keep what they typed (never the password) so an error doesn't wipe the form.
     const form = { name: String(name || '').slice(0, 120), email: String(email || '').slice(0, 200), phone: String(phone || '').slice(0, 30) };
-    return res.render('signup', { error, refCode: ref || '', track: examTrack, accountType, instituteName, form });
+    return res.render('signup', { ...googleView(req), error, refCode: ref || '', track: examTrack, accountType, instituteName, form });
   };
   signupGuard.cleanupUnverified();
   const blocked = signupGuard.checkSignup(req);
@@ -137,17 +150,7 @@ router.post('/signup', (req, res) => {
     if (referrer) referredByTeacherId = referrer.id;
   }
 
-  // A referral code needs to be unique and stable — base it on the name,
-  // retrying with a fresh random suffix on the rare collision.
-  let referralCode;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const base = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'teacher';
-    const candidate = `${base}${crypto.randomInt(1000, 9999)}`;
-    if (!db.prepare('SELECT id FROM teachers WHERE referral_code = ?').get(candidate)) {
-      referralCode = candidate;
-      break;
-    }
-  }
+  const referralCode = newReferralCode(name);
 
   const info = db
     .prepare(
@@ -184,24 +187,15 @@ router.post('/signup', (req, res) => {
   res.redirect('/verify-otp');
 });
 
-// Tells the owner about a new signup once it has verified its email, so
-// bot signups that never verify don't fill the inbox.
-function notifyAdminOfSignup(teacher) {
-  if (!process.env.ADMIN_NOTIFY_EMAIL || !mailer.isConfigured()) return;
-  const inst = teacher.institute_id ? db.prepare('SELECT name FROM institutes WHERE id = ?').get(teacher.institute_id) : null;
-  const text = [
-    'A new teacher just registered on ClassCoach (email verified):',
-    '',
-    `Name: ${teacher.name}`,
-    `Email: ${teacher.email}`,
-    `Phone: ${teacher.phone}`,
-    `Came from: ${teacher.signup_source || 'unknown'}`,
-    inst ? `Institute: ${inst.name} (Institute Free Trial, 14 days)` : `Plan: ${PLANS.trial.name} (free trial)`,
-    `Signed up: ${new Date(teacher.created_at.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`
-  ].join('\n');
-  mailer
-    .sendPlainEmail({ to: process.env.ADMIN_NOTIFY_EMAIL, subject: `New ClassCoach signup: ${teacher.name}`, text })
-    .catch((err) => console.error('Admin signup notification failed to send:', err.message));
+// A referral code needs to be unique and stable — base it on the name,
+// retrying with a fresh random suffix on the rare collision.
+function newReferralCode(name) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const base = String(name || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'teacher';
+    const candidate = `${base}${crypto.randomInt(1000, 9999)}`;
+    if (!db.prepare('SELECT id FROM teachers WHERE referral_code = ?').get(candidate)) return candidate;
+  }
+  return undefined;
 }
 
 const MAX_OTP_ATTEMPTS = 5;
@@ -211,7 +205,40 @@ router.get('/verify-otp', (req, res) => {
   const teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(req.session.teacherId);
   if (!teacher) return res.redirect('/login');
   if (teacher.signup_verified && teacher.email_verified) return res.redirect('/dashboard');
-  res.render('verify_otp', { email: teacher.email, error: null, resent: req.query.resent || null });
+  res.render('verify_otp', verifyView(teacher, { error: null, resent: req.query.resent || null }));
+});
+
+// What the verify page needs. A brand-new signup (not yet verified) can also
+// verify by sending one WhatsApp message from the phone number they gave:
+// the WhatsApp bot tells us (routes/internal.js) and the page moves on by itself.
+function verifyView(teacher, extra) {
+  const pending = !teacher.signup_verified;
+  const waNumber = process.env.WA_DISPLAY_CLASSCOACH || '919443424064';
+  const waText = 'Hi ClassCoach, please VERIFY my account';
+  return {
+    email: teacher.email,
+    pending,
+    phone: teacher.phone || '',
+    waLink: pending && teacher.phone && process.env.WA_BOT_KEY ? `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}` : '',
+    ...extra
+  };
+}
+
+// Polled by the verify page so a WhatsApp verification carries on by itself.
+router.get('/verify-otp/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.session.teacherId) return res.json({ verified: false });
+  const t = db.prepare('SELECT signup_verified FROM teachers WHERE id = ?').get(req.session.teacherId);
+  res.json({ verified: !!(t && t.signup_verified) });
+});
+
+router.get('/verify-otp/done', (req, res) => {
+  if (!req.session.teacherId) return res.redirect('/login');
+  const t = db.prepare('SELECT signup_verified FROM teachers WHERE id = ?').get(req.session.teacherId);
+  if (!t || !t.signup_verified) return res.redirect('/verify-otp');
+  const next = AFTER_SIGNUP.includes(req.session.afterSignup) ? req.session.afterSignup : '/dashboard';
+  req.session.afterSignup = null;
+  res.redirect(next);
 });
 
 router.post('/verify-otp', (req, res) => {
@@ -231,15 +258,13 @@ router.post('/verify-otp', (req, res) => {
     const attempts = (teacher.email_otp_attempts || 0) + 1;
     if (teacher.email_otp && attempts >= MAX_OTP_ATTEMPTS) {
       db.prepare('UPDATE teachers SET email_otp = NULL, email_otp_expires = NULL, email_otp_attempts = 0 WHERE id = ?').run(teacher.id);
-      return res.render('verify_otp', { email: teacher.email, error: 'Too many wrong codes. For your security that code is cancelled. Tap "Resend code" below.', resent: null });
+      return res.render('verify_otp', verifyView(teacher, { error: 'Too many wrong codes. For your security that code is cancelled. Tap "Resend code" below.', resent: null }));
     }
     if (teacher.email_otp) db.prepare('UPDATE teachers SET email_otp_attempts = ? WHERE id = ?').run(attempts, teacher.id);
-    return res.render('verify_otp', { email: teacher.email, error: 'That code is incorrect or has expired. Request a new one below.', resent: null });
+    return res.render('verify_otp', verifyView(teacher, { error: 'That code is incorrect or has expired. Request a new one below.', resent: null }));
   }
 
-  db.prepare('UPDATE teachers SET signup_verified = 1, email_verified = 1, email_otp = NULL, email_otp_expires = NULL, email_otp_attempts = 0 WHERE id = ?').run(teacher.id);
-  if (!teacher.signup_verified) notifyAdminOfSignup(teacher);
-  tracking.markVerified(teacher.id, teacher.email);
+  completeSignup(teacher, 'email');
   const next = AFTER_SIGNUP.includes(req.session.afterSignup) ? req.session.afterSignup : '/dashboard';
   req.session.afterSignup = null;
   res.redirect(next);
@@ -255,7 +280,7 @@ router.post('/verify-otp/resend', (req, res) => {
   // more than 9.5 minutes will still be left on it.
   const msRemaining = teacher.email_otp_expires ? new Date(teacher.email_otp_expires) - new Date() : 0;
   if (msRemaining > 9.5 * 60 * 1000) {
-    return res.render('verify_otp', { email: teacher.email, error: 'Please wait a few seconds before requesting another code.', resent: null });
+    return res.render('verify_otp', verifyView(teacher, { error: 'Please wait a few seconds before requesting another code.', resent: null }));
   }
 
   // Re-send the SAME code while it is still valid, so a slow first email
@@ -327,7 +352,7 @@ router.post('/reset-password/:token', (req, res) => {
     hash,
     teacher.id
   );
-  res.render('login', { error: null, justReset: true });
+  res.render('login', { ...googleView(req), error: null, justReset: true });
 });
 
 const MOVED_MSG = 'You were signed out because this account was logged in on another device. Log in again to continue here.';
@@ -337,13 +362,13 @@ function handleLogin(req, res, view) {
   const { email, password } = req.body;
   const teacher = db.prepare('SELECT * FROM teachers WHERE email = ?').get((email || '').toLowerCase().trim());
   if (!teacher || !bcrypt.compareSync(password || '', teacher.password_hash)) {
-    return res.render(view, { error: 'Incorrect email or password.', email: email || '' });
+    return res.render(view, { ...googleView(req), error: 'Incorrect email or password.', email: email || '' });
   }
   if (!teacher.active) {
     const msg = teacher.institute_id && teacher.institute_role === 'teacher'
       ? 'This login has been deactivated by your institute admin. Please contact them.'
       : 'This account has been deactivated. Contact support if you believe this is a mistake.';
-    return res.render(view, { error: msg, email: email || '' });
+    return res.render(view, { ...googleView(req), error: msg, email: email || '' });
   }
   const token = require('crypto').randomBytes(16).toString('hex');
   db.prepare('UPDATE teachers SET session_token = ? WHERE id = ?').run(token, teacher.id);
@@ -364,7 +389,7 @@ router.get('/login', (req, res) => {
     if (req.session.teacherId) return res.redirect(req.query.next);
     req.session.afterLogin = req.query.next;
   }
-  res.render('login', { error: req.query.moved ? MOVED_MSG : null, campus: req.session.afterLogin === '/campus' });
+  res.render('login', { ...googleView(req), error: req.query.moved ? MOVED_MSG : null, campus: req.session.afterLogin === '/campus' });
 });
 
 router.post('/login', (req, res) => handleLogin(req, res, 'login'));
@@ -473,6 +498,114 @@ router.post('/settings/password', requireTeacher, (req, res) => {
   const hash = bcrypt.hashSync(new_password, 10);
   db.prepare('UPDATE teachers SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(hash, req.teacher.id);
   res.redirect('/settings?saved=password');
+});
+
+// ---- Continue with Google -------------------------------------------------
+
+router.post('/auth/google/callback', async (req, res) => {
+  if (!google.enabled()) return res.redirect('/signup');
+  // Google's double-submit CSRF cookie, checked when the browser sent it.
+  const cookieCsrf = (String(req.headers.cookie || '').match(/(?:^|;\s*)g_csrf_token=([^;]+)/) || [])[1];
+  if (cookieCsrf && cookieCsrf !== req.body.g_csrf_token) {
+    console.warn('[Google] CSRF token mismatch');
+    return res.redirect('/signup?google=failed');
+  }
+  try {
+    const identity = await google.verifyIdToken(req.body.credential);
+    res.redirect(303, `/auth/google/finish?t=${google.makeTicket(identity)}`);
+  } catch (err) {
+    console.warn('[Google] sign-in failed:', err.message);
+    res.redirect('/signup?google=failed');
+  }
+});
+
+function startSession(req, teacherId) {
+  const token = crypto.randomBytes(16).toString('hex');
+  db.prepare('UPDATE teachers SET session_token = ? WHERE id = ?').run(token, teacherId);
+  req.session.teacherId = teacherId;
+  req.session.sessionToken = token;
+}
+
+router.get('/auth/google/finish', (req, res) => {
+  const identity = google.takeTicket(req.query.t);
+  if (!identity || !identity.email) return res.redirect('/signup?google=failed');
+  let teacher = db.prepare('SELECT * FROM teachers WHERE email = ?').get(identity.email);
+
+  if (teacher) {
+    if (!teacher.active) {
+      return res.render('login', { ...googleView(req), error: 'This account has been deactivated. Contact support if you believe this is a mistake.' });
+    }
+    // Google has proved this email, so a signup still waiting for its code is done.
+    if (!teacher.signup_verified || !teacher.email_verified) completeSignup(teacher, 'google');
+    startSession(req, teacher.id);
+    console.log(`[Google] login: teacher ${teacher.id}`);
+  } else {
+    const name = identity.name || identity.email.split('@')[0];
+    const trial = PLANS.trial;
+    let referredBy = null;
+    if (req.session.signupRef) {
+      const r = db.prepare('SELECT id FROM teachers WHERE referral_code = ?').get(req.session.signupRef);
+      if (r) referredBy = r.id;
+    }
+    const examTrack = trackEnabled() && req.session.signupTrack === 'neet_jee' ? 'neet_jee' : 'general';
+    const info = db
+      .prepare(
+        `INSERT INTO teachers
+         (name, email, phone, password_hash, plan, max_students, ai_limit_monthly, plan_expires_at, referral_code, referred_by_teacher_id, signup_verified, email_verified, exam_track)
+         VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
+      )
+      .run(
+        name.slice(0, 120),
+        identity.email,
+        // They log in with Google; "Forgot password" sets a password if they ever want one.
+        bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10),
+        trial.id,
+        trial.max_students,
+        trial.ai_limit_monthly,
+        trialExpiryFromNow(),
+        newReferralCode(name),
+        referredBy,
+        examTrack
+      );
+    const id = Number(info.lastInsertRowid);
+    db.prepare('UPDATE teachers SET signup_source = ? WHERE id = ?').run(tracking.sourceLabel(req), id);
+    tracking.recordAttempt(req, { teacherId: id, name, email: identity.email, phone: '', accountType: 'teacher', status: 'started' });
+    teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+    completeSignup(teacher, 'google');
+    startSession(req, id);
+    req.session.signupRef = null;
+    req.session.signupTrack = null;
+    console.log(`[Google] new signup: teacher ${id}`);
+  }
+
+  // A phone number is needed for WhatsApp class results and alerts.
+  teacher = db.prepare('SELECT phone FROM teachers WHERE id = ?').get(req.session.teacherId);
+  if (!teacher.phone) return res.redirect('/welcome/phone');
+  const next = AFTER_SIGNUP.includes(req.session.afterSignup) ? req.session.afterSignup
+    : AFTER_LOGIN.includes(req.session.afterLogin) ? req.session.afterLogin : '/dashboard';
+  req.session.afterSignup = null;
+  req.session.afterLogin = null;
+  res.redirect(next);
+});
+
+router.get('/welcome/phone', requireTeacher, (req, res) => {
+  if (req.teacher.phone) return res.redirect('/dashboard');
+  res.render('welcome_phone', { name: req.teacher.name, error: null, phone: '' });
+});
+
+router.post('/welcome/phone', requireTeacher, (req, res) => {
+  const phone = String(req.body.phone || '').trim().slice(0, 30);
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 10) {
+    return res.render('welcome_phone', { name: req.teacher.name, error: 'Enter your 10-digit mobile number.', phone });
+  }
+  db.prepare('UPDATE teachers SET phone = ? WHERE id = ?').run(phone, req.teacher.id);
+  db.prepare("UPDATE signup_attempts SET phone = ? WHERE teacher_id = ? AND (phone IS NULL OR phone = '')").run(phone, req.teacher.id);
+  const next = AFTER_SIGNUP.includes(req.session.afterSignup) ? req.session.afterSignup
+    : AFTER_LOGIN.includes(req.session.afterLogin) ? req.session.afterLogin : '/dashboard';
+  req.session.afterSignup = null;
+  req.session.afterLogin = null;
+  res.redirect(next);
 });
 
 module.exports = router;

@@ -11,6 +11,29 @@
       <p style="font-size: 13px; color: var(--faint); margin-top: -4px;">
         Not in your inbox? Check <strong>Spam</strong> and <strong>Promotions</strong>. It can take a minute. The subject starts with the code.
       </p>
+      <% if (typeof waLink !== 'undefined' && waLink) { %>
+      <div style="border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #f3fbf5;">
+        <strong style="font-size: 15px;">No email yet? Verify with WhatsApp instead</strong>
+        <span style="font-size: 13px; color: var(--muted);">Tap the button and send the message from <strong><%= phone %></strong>. This page opens your account by itself.</span>
+        <a href="<%= waLink %>" target="_blank" rel="noopener" class="btn" style="background: #25D366; color: #fff;" id="wa-verify">Verify on WhatsApp</a>
+        <span id="wa-wait" style="font-size: 13px; color: var(--muted);" hidden>Waiting for your WhatsApp message…</span>
+      </div>
+      <script>
+      (function () {
+        var tries = 0, timer = null;
+        function check() {
+          if (++tries > 200) return clearInterval(timer);
+          fetch('/verify-otp/status', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d.verified) { clearInterval(timer); location.href = '/verify-otp/done'; } })
+            .catch(function () {});
+        }
+        timer = setInterval(check, 4000);
+        document.getElementById('wa-verify').addEventListener('click', function () { document.getElementById('wa-wait').hidden = false; });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+      })();
+      </script>
+      <% } %>
       <% if (resent) { %><div class="flash flash-ok">A new code has been sent.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <form method="POST" action="/verify-otp" style="display: flex; flex-direction: column; gap: 16px;">

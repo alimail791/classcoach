@@ -85,16 +85,19 @@ router.post('/free-question-paper-generator', async (req, res) => {
     long: int(b.long, 0, F.LIMITS.long, 1),
     duration: int(b.duration, 10, 240, 60)
   };
-  const fail = (error) => paperForm(req, res, { form, error });
+  const fail = (error, why) => {
+    console.log(`[Free paper] not made: ${why || error}`);
+    return paperForm(req, res, { form, error, limitReached: why === 'limit' });
+  };
 
   // Bots: honeypot field and a signed, not-too-fast form token. Answer like
   // a normal error so they learn nothing.
-  if (b.website || !F.tokenOk(b.ft)) return fail('Please try again: the form expired. Fill it in and press the button once.');
+  if (b.website || !F.tokenOk(b.ft)) return fail('Please try again: the form expired. Fill it in and press the button once.', b.website ? 'honeypot' : 'form token');
   if (!form.subject) return fail('Add the subject, e.g. Science.');
   if (!form.topics) return fail('Add the chapters or topics, e.g. "Light — reflection and refraction".');
   if (!form.mcq && !form.short && !form.long) return fail('Add at least one question.');
   const blocked = F.checkAllowed('paper', req.ip);
-  if (blocked) return fail(blocked);
+  if (blocked) return fail(blocked, 'limit');
 
   const header = {
     school: form.school,
@@ -104,7 +107,6 @@ router.post('/free-question-paper-generator', async (req, res) => {
     duration: form.duration,
     instructions: 'All questions are compulsory.\nRead each question carefully before answering.'
   };
-  F.recordUse('paper', req.ip);
   let ai;
   try {
     ai = await P.aiQuestions({
@@ -118,7 +120,7 @@ router.post('/free-question-paper-generator', async (req, res) => {
     });
   } catch (err) {
     console.error('[Free paper] AI failed:', err.message);
-    return fail('Our AI could not write the paper just now. Please try again in a minute.');
+    return fail('Our AI could not write the paper just now. Please press the button again. It usually works on the second try.', 'ai error');
   }
   const marks = { mcq: 1, short: 2, long: 5 };
   const titles = { mcq: 'Multiple choice questions', short: 'Short answer questions', long: 'Long answer questions' };
@@ -127,7 +129,10 @@ router.post('/free-question-paper-generator', async (req, res) => {
     if (!ai[type] || !ai[type].length) return;
     sections.push({ key: String.fromCharCode(65 + sections.length), type, title: titles[type], marks: marks[type], questions: ai[type] });
   });
-  if (!sections.length) return fail('Our AI could not write the paper just now. Please try again in a minute.');
+  if (!sections.length) return fail('Our AI could not write the paper just now. Please press the button again. It usually works on the second try.', 'ai empty');
+  // Count a free paper only once it is made, so an AI error doesn't use up
+  // one of the visitor's free papers for the day.
+  F.recordUse('paper', req.ip);
   const token = F.savePaper(header, sections);
   console.log(`[Free paper] ${form.language} · ${form.subject} · ${form.mcq}/${form.short}/${form.long}`);
   res.redirect(`/free-question-paper-generator/p/${token}`);

@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const db = require('../lib/db');
 const { getPlan, applyPurchasedPlan, isPlanActive } = require('../lib/plans');
 const { markPurchasedAndCheckReferral } = require('../lib/referrals');
+const { completeSignup } = require('../lib/signupComplete');
 
 const router = express.Router();
 
@@ -90,7 +91,11 @@ router.post('/internal/wa/verify-phone', requireBotKey, express.json(), (req, re
   const t = findTeacherByPhone((req.body || {}).phone);
   if (!t) return res.status(404).json({ found: false });
   if (!t.phone_verified) db.prepare('UPDATE teachers SET phone_verified = 1 WHERE id = ?').run(t.id);
-  res.json({ ok: true, alreadyVerified: !!t.phone_verified, emailVerified: !!t.email_verified, name: t.name });
+  // A new signup still waiting for its email code: a WhatsApp message from the
+  // number they signed up with proves they're real, so their account opens
+  // (the verify page notices and carries on by itself).
+  const signupDone = !t.signup_verified && t.active ? completeSignup(t, 'whatsapp') : false;
+  res.json({ ok: true, alreadyVerified: !!t.phone_verified, emailVerified: !!t.email_verified, signupVerified: signupDone || !!t.signup_verified, name: t.name });
 });
 
 // Everyone the WhatsApp journey (welcome, verify, refer & earn, we miss you) may need to message: verified
