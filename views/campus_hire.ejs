@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Hire ' + domain.name + ' freshers — ' + (cohort.college || cohort.title) }) %></head>
+<body>
+<div style="max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; display: flex; flex-direction: column; gap: 18px;">
+  <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 28 }) %><span style="font-family: 'Newsreader', serif; font-size: 18px;">CampusOne <span style="color: var(--faint); font-size: 14px;">by ClassCoach</span></span></div>
+  <% if (done) { %>
+    <div class="card" style="padding: 26px; display: flex; flex-direction: column; gap: 12px;">
+      <h1 style="font-size: 26px;">Thank you — your opening is with the placement cell</h1>
+      <% if (done.link) { %>
+        <p style="margin: 0; font-size: 15px; color: var(--muted); line-height: 1.6;">They'll review “<%= done.role %>” and shortlist students whose skills match it. Your shortlist appears on this private page — save the link:</p>
+        <input readonly value="<%= done.link %>" onclick="this.select()" aria-label="Your private shortlist link" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px;">
+        <a class="btn btn-primary" href="<%= done.link %>" style="align-self: flex-start;">Open my shortlist page</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div>
+      <h1 style="font-size: 30px;">Hire <%= domain.name %> freshers from <%= cohort.college || cohort.title %></h1>
+      <p style="margin: 8px 0 0; font-size: 15px; color: var(--muted); line-height: 1.6;">
+        Every final-year student here tracks their readiness against real job descriptions<%= students ? ' — ' + students + ' students so far' : '' %>.
+        Post your opening and the placement cell sends you a shortlist of students whose skills match it, with their resumes. No fee for companies.
+      </p>
+    </div>
+    <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+    <form method="POST" action="/hire/<%= cohort.hire_code %>" class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+      <div class="grid-2" style="gap: 12px;">
+        <div class="field"><label for="company">Company *</label><input id="company" name="company" required maxlength="120" value="<%= form.company || '' %>"></div>
+        <div class="field"><label for="company_site">Company website</label><input id="company_site" name="company_site" maxlength="200" value="<%= form.company_site || '' %>"></div>
+        <div class="field"><label for="role">Job title *</label><input id="role" name="role" required maxlength="120" value="<%= form.role || '' %>"></div>
+        <div class="field"><label for="openings">Number of openings</label><input id="openings" name="openings" inputmode="numeric" maxlength="4" value="<%= form.openings || '' %>"></div>
+        <div class="field"><label for="location">Location</label><input id="location" name="location" maxlength="80" value="<%= form.location || '' %>"></div>
+        <div class="field"><label for="salary">Salary (CTC)</label><input id="salary" name="salary" maxlength="60" placeholder="e.g. ₹4–5 LPA" value="<%= form.salary || '' %>"></div>
+      </div>
+      <div class="field"><label for="jd_text">Job description *</label><textarea id="jd_text" name="jd_text" required rows="8" maxlength="12000" placeholder="Responsibilities, required skills and tools, eligibility"><%= form.jd_text || '' %></textarea></div>
+      <div class="grid-2" style="gap: 12px;">
+        <div class="field"><label for="recruiter_name">Your name *</label><input id="recruiter_name" name="recruiter_name" required maxlength="80" value="<%= form.recruiter_name || '' %>"></div>
+        <div class="field"><label for="recruiter_email">Work email *</label><input id="recruiter_email" name="recruiter_email" type="email" required maxlength="120" value="<%= form.recruiter_email || '' %>"></div>
+        <div class="field"><label for="recruiter_phone">Phone</label><input id="recruiter_phone" name="recruiter_phone" inputmode="tel" maxlength="20" value="<%= form.recruiter_phone || '' %>"></div>
+      </div>
+      <div style="position: absolute; left: -9999px;" aria-hidden="true"><label for="website">Leave empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn btn-primary" type="submit">Post opening</button>
+      <p style="margin: 0; font-size: 12px; color: var(--faint); line-height: 1.5;">Student details you receive are shared for this hiring process only.</p>
+    </form>
+  <% } %>
+</div>
+</body>
+</html>

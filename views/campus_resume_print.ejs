@@ -21,7 +21,7 @@
 </head>
 <body>
 <% var r = s.resume || {}; %>
-<div class="bar"><a href="/cx/s/<%= s.token %>/resume">Edit</a><button type="button" onclick="window.print()">Print / Save as PDF</button></div>
+<div class="bar"><% if (typeof readOnly !== 'undefined' && readOnly) { %><a href="<%= backUrl %>">← Back to shortlist</a><% } else { %><a href="/cx/s/<%= s.token %>/resume">Edit</a><% } %><button type="button" onclick="window.print()">Print / Save as PDF</button></div>
 <div class="page">
   <h1><%= s.name %></h1>
   <% if (r.headline) { %><p class="headline"><%= r.headline %></p><% } %>

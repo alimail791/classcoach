@@ -10,59 +10,17 @@
 //   /cx/s/:token                    skill board, target job, JD match, gap plan
 //   /cx/s/:token/resume             ATS-friendly resume builder (+ /print)
 const express = require('express');
-const crypto = require('crypto');
 const QRCode = require('qrcode');
 const db = require('../lib/db');
 const { requireTeacher } = require('../lib/auth');
 const { checkAiLimit, recordAiUsage } = require('../lib/usage');
 const { creditsFor } = require('../lib/credits');
 const { getDomain, domainList, LEVELS, JOB_READY_LEVEL } = require('../lib/campus/domains');
-const { extractSkills, extractSkillsAI, jobMatch, band, rankJobs, suggestTarget, resumeCheck } = require('../lib/campus/match');
+const { extractSkills, extractSkillsAI, rankJobs, suggestTarget, resumeCheck } = require('../lib/campus/match');
 
 const router = express.Router();
 
-const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
-const newCode = () => crypto.randomBytes(4).toString('hex').slice(0, 6).toUpperCase();
-const newToken = () => crypto.randomBytes(18).toString('base64url');
-const clip = (v, n) => String(v || '').trim().slice(0, n);
-const parse = (s, fallback) => {
-  try {
-    return JSON.parse(s);
-  } catch (e) {
-    return fallback;
-  }
-};
-const back = (path, msg, key = 'error') => `${path}?${key}=${encodeURIComponent(msg)}`;
-
-// Cohorts this teacher may see: their own, or (institute admin) any teacher's in the institute.
-function getCohortFor(teacher, id) {
-  const c = db.prepare('SELECT * FROM campus_cohorts WHERE id = ?').get(id);
-  if (!c) return null;
-  if (c.teacher_id === teacher.id) return c;
-  if (teacher.institute_id && teacher.institute_role === 'owner') {
-    const t = db.prepare('SELECT institute_id FROM teachers WHERE id = ?').get(c.teacher_id);
-    if (t && t.institute_id === teacher.institute_id) return c;
-  }
-  return null;
-}
-
-const jobsOf = (cohortId) =>
-  db.prepare('SELECT * FROM campus_jobs WHERE cohort_id = ? ORDER BY created_at, id').all(cohortId).map((j) => ({ ...j, skills: parse(j.skills_json, []) }));
-
-// One student's numbers: target job, match against it, readiness band.
-function studentView(cohort, s, jobs) {
-  const skills = parse(s.skills_json, {});
-  const target = jobs.find((j) => j.id === s.target_job_id) || null;
-  const match = target ? jobMatch(cohort.domain, skills, target.skills) : null;
-  const score = match ? match.pct : 0;
-  return { ...s, skills, resume: parse(s.resume_json, {}), rated: Object.keys(skills).length > 0, target, match, score, band: band(score, cohort.ready_threshold) };
-}
-
-const waNumber = (phone) => {
-  const d = String(phone || '').replace(/\D/g, '');
-  if (d.length === 10) return '91' + d;
-  return d.length >= 11 ? d : '';
-};
+const { SITE_ORIGIN, newCode, newToken, clip, parse, back, getCohortFor, jobsOf, studentView, waNumber } = require('../lib/campus/store');
 
 // ---------------------------------------------------------------- staff
 

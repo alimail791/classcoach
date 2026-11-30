@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Companies — CampusOne' }) %></head>
+<body>
+<% var statusClass = { partner: 'badge-good', contacted: 'badge-warm', researching: 'badge-neutral' }; %>
+<div style="max-width: 820px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 16px;">
+  <a href="/cx/s/<%= s.token %>" style="font-size: 14px;">← My career plan</a>
+  <div>
+    <h1 style="font-size: 28px;">Companies hiring <%= domain.name %> freshers</h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6;">Your placement cell's list. <strong>Hiring partners</strong> have posted openings or hired from your college. Where a company has a job in your group, you see your match.</p>
+  </div>
+  <% if (!list.length) { %>
+    <div class="card" style="padding: 20px; font-size: 14px; color: var(--muted);">Your placement cell hasn't added companies yet. Check back soon.</div>
+  <% } %>
+  <% list.forEach(function (c) { %>
+    <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline;">
+        <strong style="font-size: 17px;"><%= c.name %></strong>
+        <span class="badge <%= statusClass[c.status] || 'badge-neutral' %>"><%= c.statusLabel %></span>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);"><%= [c.sector, c.city, c.hiring_months && ('Hires ' + c.hiring_months)].filter(Boolean).join(' · ') %></div>
+      <% if (c.roles) { %><div style="font-size: 14px;">Fresher roles: <%= c.roles %></div><% } %>
+      <% c.jobs.forEach(function (r) { %>
+        <div style="display: flex; justify-content: space-between; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; flex-wrap: wrap;">
+          <span style="font-size: 14px;"><strong><%= r.job.role %></strong> — you match <%= r.match.pct %>%</span>
+          <% if (s.target_job_id === r.job.id) { %><span class="badge badge-good">Your target</span>
+          <% } else { %><form method="POST" action="/cx/s/<%= s.token %>/target"><input type="hidden" name="job_id" value="<%= r.job.id %>"><button class="btn btn-ghost" style="padding: 6px 10px; font-size: 13px;">Make this my target</button></form><% } %>
+        </div>
+      <% }) %>
+      <% if (c.website) { %><a style="font-size: 13px;" href="<%= /^https?:\/\//.test(c.website) ? c.website : 'https://' + c.website %>" target="_blank" rel="noopener nofollow">Website / careers page</a><% } %>
+    </div>
+  <% }) %>
+</div>
+</body>
+</html>

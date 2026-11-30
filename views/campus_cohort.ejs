@@ -11,6 +11,7 @@
       <a class="btn btn-ghost" href="/campus/cohorts/<%= cohort.id %>/export.csv" style="padding: 9px 14px;">Download CSV</a>
     </div>
     <div class="content">
+      <%- include('partials/campus_tabs', { cohort: cohort, tab: 'overview' }) %>
       <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
 

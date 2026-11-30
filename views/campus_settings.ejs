@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Settings — ' + cohort.title }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar"><div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= cohort.title %></h1></div></div>
+    <div class="content">
+      <%- include('partials/campus_tabs', { cohort: cohort, tab: tab }) %>
+      <% if (ok) { %><div class="flash flash-ok"><%= ok %></div><% } %>
+      <form method="POST" action="/campus/cohorts/<%= cohort.id %>/settings" style="display: flex; flex-direction: column; gap: 18px; max-width: 820px;">
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 style="font-size: 18px;">Group</h2>
+          <div class="grid-2" style="gap: 12px;">
+            <div class="field"><label for="title">Group name</label><input id="title" name="title" required maxlength="120" value="<%= cohort.title %>"></div>
+            <div class="field"><label for="college">College</label><input id="college" name="college" maxlength="160" value="<%= cohort.college %>"></div>
+          </div>
+          <div class="field" style="max-width: 260px;"><label for="rt">Ready to apply at</label>
+            <select id="rt" name="ready_threshold"><% [70, 75, 80, 85, 90].forEach(function (n) { %><option value="<%= n %>" <%= cohort.ready_threshold === n ? 'selected' : '' %>><%= n %> / 100</option><% }) %></select></div>
+          <span style="font-size: 13px; color: var(--faint);">Domain: <%= domain.name %> (fixed for this group — start a new group for another domain).</span>
+        </div>
+
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">AI job coach for students</h2>
+          <p style="margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6;">Every student has a coach chat on their plan. Off: it answers common questions (what to do this week, when they'll be ready, resume and interview tips, which companies) from their plan, free. On: AI answers any question in its own words, up to <%= dailyLimit %> answers per student per day, <%= coachCredits %> AI credit per answer from your account. When the limit or your credits run out it falls back to the free answers.</p>
+          <label style="display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 600;"><input type="checkbox" name="coach_ai" value="1" <%= cohort.coach_ai ? 'checked' : '' %>> Use AI for coach answers</label>
+        </div>
+
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">How this group is billed</h2>
+          <% Object.keys(FEE_MODELS).forEach(function (k) { %>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 15px;"><input type="radio" name="fee_model" value="<%= k %>" <%= cohort.fee_model === k ? 'checked' : '' %> style="margin-top: 4px;"> <span><strong><%= FEE_MODELS[k] %></strong></span></label>
+          <% }) %>
+          <div style="font-size: 13px; color: var(--muted); line-height: 1.6;">
+            Pay after placement: nothing upfront; for each student marked placed, a fee by the offer's salary:
+            <table class="plain" style="margin-top: 8px; max-width: 420px;">
+              <thead><tr><th>Offer salary</th><th>Fee per placed student</th></tr></thead>
+              <tbody><% PPA_SLABS.forEach(function (sl) { %><tr><td><%= sl.label %></td><td><%= sl.fee ? rupees(sl.fee) : 'Free' %></td></tr><% }) %></tbody>
+            </table>
+            <span style="display: block; margin-top: 8px; color: var(--faint);">The fees due are shown on Hiring & placements.</span>
+          </div>
+        </div>
+        <div><button class="btn btn-primary" type="submit">Save settings</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

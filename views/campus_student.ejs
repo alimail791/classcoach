@@ -14,6 +14,16 @@
     <h1 style="font-size: 28px;">Hi <%= s.name.split(' ')[0] %><%= s.target ? ', you’re ' + s.score + '% ready for your target job' : '' %></h1>
   </div>
 
+  <nav aria-label="My CampusOne" style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/coach">💬 Job coach</a>
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/companies">🏢 Companies</a>
+    <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" href="/cx/s/<%= s.token %>/resume">📄 Resume</a>
+  </nav>
+
+  <% if (s.placed_at) { %>
+    <div class="flash flash-ok"><strong>Congratulations!</strong> You're placed at <%= s.placed_company %><%= s.placed_role ? ' as ' + s.placed_role : '' %>.</div>
+  <% } %>
+
   <% if (welcome) { %>
     <div class="flash flash-ok" style="display: flex; flex-direction: column; gap: 8px;">
       <span><strong>Save this page.</strong> It's your personal link — bookmark it or send it to yourself on WhatsApp. You can also get back by entering your group code and the same phone number.</span>
