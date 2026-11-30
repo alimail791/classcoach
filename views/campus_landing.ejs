@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', {
+  title: 'CampusOne — AI career readiness and placements for colleges | ClassCoach',
+  description: 'CampusOne gives every final-year student one target job, a skill-gap plan, verified skill checks and an ATS-friendly resume — and gives colleges placements tracking, Hire from us and NAAC-ready placement data.',
+  indexable: true,
+  canonicalUrl: canonicalUrl
+}) %>
+<style>
+  .lp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .lp-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; flex-wrap: wrap; }
+  .lp-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 36px; align-items: center; padding: 36px 0 48px; }
+  .lp-h1 { font-family: 'Newsreader', serif; font-size: 48px; line-height: 1.08; margin: 0; }
+  .lp-sub { font-size: 18px; line-height: 1.6; color: var(--muted); margin: 16px 0 0; }
+  .lp-sec { padding: 44px 0; border-top: 1px solid var(--line); }
+  .lp-h2 { font-family: 'Newsreader', serif; font-size: 32px; margin: 0 0 8px; }
+  .lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+  .lp-card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .lp-card h3 { margin: 0; font-size: 17px; }
+  .lp-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
+  .lp-steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
+  .lp-step { padding: 18px 20px; border-radius: 14px; background: #FFFFFF; border: 1px solid var(--line); font-size: 14px; line-height: 1.6; color: var(--muted); }
+  .lp-step strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+  .lp-step strong::before { counter-increment: s; content: counter(s) '. '; color: var(--accent); }
+  @media (max-width: 820px) { .lp-hero { grid-template-columns: 1fr; padding-top: 16px; } .lp-h1 { font-size: 36px; } }
+</style>
+</head>
+<body>
+<div class="lp-wrap">
+  <nav class="lp-nav" aria-label="CampusOne">
+    <a href="/campusone" style="display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 22px;">CampusOne</span><span style="font-size: 13px; color: var(--faint);">by ClassCoach</span></a>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="#students" class="btn btn-ghost" style="padding: 9px 14px;">Students</a>
+      <a href="#companies" class="btn btn-ghost" style="padding: 9px 14px;">Companies</a>
+      <% if (loggedIn) { %>
+        <a href="/campus" class="btn btn-primary" style="padding: 9px 16px;">Open CampusOne</a>
+      <% } else { %>
+        <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 9px 16px;">Log in</a>
+        <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 9px 16px;">Start free</a>
+      <% } %>
+    </div>
+  </nav>
+
+  <header class="lp-hero">
+    <div>
+      <p style="margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--accent-deep, var(--accent));">AI SMART CAMPUS FOR COLLEGES</p>
+      <h1 class="lp-h1">Every final-year student, one target job — and a plan to get there</h1>
+      <p class="lp-sub">CampusOne matches each student's skills to real job descriptions in your domain, closes the gaps with verified skill checks and an AI coach, and gives your placement cell one place to track readiness, shortlists and placements.</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px;">
+        <% if (loggedIn) { %>
+          <a href="/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Open CampusOne</a>
+        <% } else { %>
+          <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
+          <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
+        <% } %>
+      </div>
+      <p style="margin: 12px 0 0; font-size: 13px; color: var(--faint);">For placement officers, principals and IQAC coordinators. Uses your ClassCoach account.</p>
+    </div>
+    <div class="lp-card" id="students" style="gap: 12px; padding: 24px;">
+      <h2 style="margin: 0; font-family: 'Newsreader', serif; font-size: 24px;">Student? Join your group</h2>
+      <p>Enter the code from your placement officer. No password needed — you get your own career plan link.</p>
+      <form method="GET" action="/cx" style="display: flex; flex-direction: column; gap: 10px;">
+        <label for="code" style="font-size: 13px; font-weight: 600;">Group code</label>
+        <input id="code" name="code" required maxlength="8" placeholder="e.g. CE9C41" style="padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 18px; letter-spacing: 3px; text-transform: uppercase;">
+        <button class="btn btn-primary" type="submit">Continue</button>
+      </form>
+      <p style="font-size: 12px;">Already joined? Enter the same code and your phone number to get back to your page.</p>
+    </div>
+  </header>
+
+  <section class="lp-sec">
+    <h2 class="lp-h2">How it works</h2>
+    <div class="lp-steps">
+      <div class="lp-step"><strong>Create a group</strong>One per department and domain — FinTech, AnalyticsTech, Market Analysis, AgriTech, SpaceTech or HealthTech.</div>
+      <div class="lp-step"><strong>Add real jobs</strong>Paste job descriptions; the skills they ask for are picked out for you. Starter company lists help you build your top-100.</div>
+      <div class="lp-step"><strong>Students rate and verify skills</strong>Each gets the job they match best as a target, a gap plan, 5-question skill checks and a resume check.</div>
+      <div class="lp-step"><strong>Track and place</strong>See who is ready, close or at risk, nudge on WhatsApp, shortlist for companies and record placements.</div>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2 class="lp-h2">Everything a placement cell needs</h2>
+    <div class="lp-grid">
+      <div class="lp-card"><h3>Job description match</h3><p>Every student sees their match % against real jobs, and which skills are missing.</p></div>
+      <div class="lp-card"><h3>Verified skill checks</h3><p>Short tests on 19 skills — Excel, SQL, Python, KYC, risk and more — replace self-ratings.</p></div>
+      <div class="lp-card"><h3>Gap plan and AI coach</h3><p>A practice plan per gap, and a coach that answers "what should I do this week?"</p></div>
+      <div class="lp-card"><h3>ATS-friendly resume</h3><p>A one-column resume checked against the target job's keywords, saved as PDF.</p></div>
+      <div class="lp-card"><h3>Company finder</h3><p>Your list of top hiring companies, with status and notes; students see where they match.</p></div>
+      <div class="lp-card"><h3>Placements and NAAC</h3><p>Record offers and packages, and download placement data for NAAC 5.2.1 and NIRF.</p></div>
+      <div class="lp-card"><h3>Principal overview</h3><p>Readiness by department, campus-wide skill gaps, recruiters and placements on one page.</p></div>
+      <div class="lp-card"><h3>WhatsApp nudges</h3><p>One tap sends each student their next step, built from their own gap plan.</p></div>
+    </div>
+  </section>
+
+  <section class="lp-sec" id="companies">
+    <div class="lp-grid" style="margin-top: 0; align-items: stretch;">
+      <div class="lp-card" style="padding: 24px;">
+        <h2 class="lp-h2" style="font-size: 26px;">Hiring freshers? Hire from us</h2>
+        <p>Colleges on CampusOne share a <strong>Hire from us</strong> link with companies. Post a fresher opening with your job description and the placement cell sends you a shortlist of students whose skills match — with verified skills and resumes — on a private page where you mark interviews and offers. Free for companies.</p>
+        <p>Ask the placement cell of a CampusOne college for their link.</p>
+      </div>
+      <div class="lp-card" style="padding: 24px;">
+        <h2 class="lp-h2" style="font-size: 26px;">Pricing for colleges</h2>
+        <p><strong style="color: var(--ink);">Free pilot:</strong> one department for one semester.</p>
+        <p><strong style="color: var(--ink);">Pay after placement:</strong> nothing upfront; a fee only for each student placed — free below ₹3 LPA, ₹5,000 for ₹3–5 LPA, ₹10,000 for ₹5–8 LPA, ₹15,000 for ₹8 LPA and above.</p>
+        <p><strong style="color: var(--ink);">Annual licence:</strong> per student per year, for colleges that prefer a fixed cost. <a href="mailto:info@classcoach.in?subject=CampusOne%20licence">Ask for a quote</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-sec" style="text-align: center; padding-bottom: 64px;">
+    <h2 class="lp-h2">Start with one department this semester</h2>
+    <p style="margin: 0 auto; max-width: 620px; font-size: 16px; color: var(--muted); line-height: 1.6;">Create a free ClassCoach account, set up your first group in five minutes and share the code with your students.</p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 20px;">
+      <% if (loggedIn) { %>
+        <a href="/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Open CampusOne</a>
+      <% } else { %>
+        <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
+        <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
+      <% } %>
+    </div>
+    <p style="margin: 18px 0 0; font-size: 13px; color: var(--faint);">Questions? <a href="mailto:info@classcoach.in">info@classcoach.in</a> · Part of <a href="/">ClassCoach</a> by Raise Academy · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+  </section>
+</div>
+</body>
+</html>

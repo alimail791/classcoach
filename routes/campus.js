@@ -23,6 +23,14 @@ const router = express.Router();
 
 const { SITE_ORIGIN, newCode, newToken, clip, parse, back, getCohortFor, jobsOf, studentView, waNumber } = require('../lib/campus/store');
 
+// ---------------------------------------------------------------- public landing page
+
+// campus.classcoach.in opens here: what CampusOne is, with Log in / Start
+// free for colleges, a group-code box for students and a link for companies.
+router.get('/campusone', (req, res) => {
+  res.render('campus_landing', { loggedIn: !!req.session.teacherId, canonicalUrl: `${SITE_ORIGIN}/campusone` });
+});
+
 // ---------------------------------------------------------------- staff
 
 router.get('/campus', requireTeacher, (req, res) => {

@@ -71,7 +71,7 @@ const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
 // campus.classcoach.in is CampusOne's short address: send it to the
 // CampusOne pages on the main site (one login, one session cookie).
 app.use((req, res, next) => {
-  if (/^campus\./i.test(req.hostname)) return res.redirect(301, SITE_ORIGIN + (req.path === '/' ? '/campus' : req.originalUrl));
+  if (/^campus\./i.test(req.hostname)) return res.redirect(302, SITE_ORIGIN + (req.path === '/' ? '/campusone' : req.originalUrl));
   next();
 });
 
@@ -171,7 +171,8 @@ app.get('/robots.txt', (req, res) => {
       'Disallow: /admin',
       'Disallow: /live',
       'Disallow: /career',
-      'Disallow: /campus',
+      'Disallow: /campus$',
+      'Disallow: /campus/',
       'Disallow: /cx',
       'Disallow: /hire',
       'Disallow: /papers',
@@ -203,6 +204,7 @@ function publicUrls() {
       freq: 'monthly',
       pri: '0.9'
     })),
+    { loc: `${base}/campusone`, freq: 'monthly', pri: '0.8' },
     { loc: `${base}/blog`, freq: 'weekly', pri: '0.7' },
     ...require('./lib/directory').sitemapUrls(),
     { loc: `${base}/privacy`, freq: 'yearly', pri: '0.3' },
