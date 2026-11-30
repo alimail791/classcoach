@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'One last step — ClassCoach' }) %></head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-card">
+      <h1>Welcome<%= name ? ', ' + String(name).split(' ')[0] : '' %>! 👋</h1>
+      <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">One last step: your mobile number. We send class results and important account alerts on WhatsApp. No spam.</p>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <form method="POST" action="/welcome/phone" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="field"><label>WhatsApp number</label><input type="tel" name="phone" value="<%= phone %>" placeholder="+91 9xxxxxxxxx" autocomplete="tel" required autofocus></div>
+        <button type="submit" class="btn btn-primary">Continue to ClassCoach →</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<% if (typeof googleClientId !== 'undefined' && googleClientId) { %>
+<div id="google-signin" style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <div id="g_id_onload"
+       data-client_id="<%= googleClientId %>"
+       data-ux_mode="redirect"
+       data-login_uri="<%= googleLoginUri %>"
+       data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard" data-theme="outline" data-size="large" data-shape="rectangular" data-text="continue_with" data-logo_alignment="left" data-width="300"></div>
+  <div style="display: flex; align-items: center; gap: 10px; width: 100%; color: var(--faint); font-size: 12px;">
+    <span style="flex: 1; height: 1px; background: var(--line);"></span><%= typeof dividerText !== 'undefined' ? dividerText : 'or' %><span style="flex: 1; height: 1px; background: var(--line);"></span>
+  </div>
+</div>
+<% } %>

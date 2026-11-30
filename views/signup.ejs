@@ -8,6 +8,7 @@
       <% if (refCode) { %><div class="flash flash-ok">Referred by a friend — you're both in line for a reward once you sign up and pick a plan.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">Free for 1 month. No card needed. Takes under a minute.</p>
+      <%- include('partials/google_button', { dividerText: 'or sign up with email' }) %>
       <% var f = typeof form !== 'undefined' && form ? form : {}; %>
       <form method="POST" action="/signup" id="signup-form" style="display: flex; flex-direction: column; gap: 16px;">
         <input type="hidden" name="ref" value="<%= refCode %>">
@@ -44,9 +45,12 @@
           var inst = document.querySelector('input[name=account_type][value=institute]').checked;
           document.getElementById('inst-fields').hidden = !inst;
           var tf = document.getElementById('track-field'); if (tf) tf.hidden = inst;
+          // Institutes need their institute name, so they use the form.
+          var g = document.getElementById('google-signin'); if (g) g.hidden = inst;
           document.getElementById('name-label').textContent = inst ? 'Your name (institute admin)' : 'Your name';
         }
         document.querySelectorAll('input[name=account_type]').forEach(function (r) { r.addEventListener('change', sync); });
+        sync();
         // Stop double taps: a second submit used to send a second code.
         var form = document.getElementById('signup-form'), btn = document.getElementById('signup-btn'), sent = false;
         form.addEventListener('submit', function (e) {

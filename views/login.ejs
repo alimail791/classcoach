@@ -8,6 +8,7 @@
       <% if (typeof campus !== 'undefined' && campus) { %><p style="margin: -6px 0 0; font-size: 14px; color: var(--muted);">Log in with your ClassCoach account to open <strong>CampusOne</strong>. New here? <a href="/signup?next=/campus">Create a free account</a>.</p><% } %>
       <% if (typeof justReset !== 'undefined' && justReset) { %><div class="flash flash-ok">Password changed — log in with your new password.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <%- include('partials/google_button', { dividerText: 'or log in with email' }) %>
       <form method="POST" action="/login" style="display: flex; flex-direction: column; gap: 16px;">
         <div class="field"><label>Email</label><input type="email" name="email" required></div>
         <div class="field">
