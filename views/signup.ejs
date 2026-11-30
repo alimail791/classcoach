@@ -7,7 +7,9 @@
       <h1>Create your account</h1>
       <% if (refCode) { %><div class="flash flash-ok">Referred by a friend — you're both in line for a reward once you sign up and pick a plan.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
-      <form method="POST" action="/signup" style="display: flex; flex-direction: column; gap: 16px;">
+      <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">Free for 1 month. No card needed. Takes under a minute.</p>
+      <% var f = typeof form !== 'undefined' && form ? form : {}; %>
+      <form method="POST" action="/signup" id="signup-form" style="display: flex; flex-direction: column; gap: 16px;">
         <input type="hidden" name="ref" value="<%= refCode %>">
         <input type="hidden" name="ft" value="<%= typeof signupFormToken !== 'undefined' ? signupFormToken : '' %>">
         <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -30,11 +32,11 @@
           </div>
         </div>
         <% } %>
-        <div class="field"><label id="name-label"><%= at === 'institute' ? 'Your name (institute admin)' : 'Your name' %></label><input name="name" required></div>
-        <div class="field"><label>Email</label><input type="email" name="email" required></div>
-        <div class="field"><label>Phone number</label><input type="tel" name="phone" placeholder="+91 9xxxxxxxxx" required></div>
-        <div class="field"><label>Password</label><input type="password" name="password" required minlength="6"></div>
-        <button type="submit" class="btn btn-primary">Create account</button>
+        <div class="field"><label id="name-label"><%= at === 'institute' ? 'Your name (institute admin)' : 'Your name' %></label><input name="name" value="<%= f.name || '' %>" autocomplete="name" required></div>
+        <div class="field"><label>Email</label><input type="email" name="email" value="<%= f.email || '' %>" autocomplete="email" required></div>
+        <div class="field"><label>Phone number</label><input type="tel" name="phone" value="<%= f.phone || '' %>" placeholder="+91 9xxxxxxxxx" autocomplete="tel" required></div>
+        <div class="field"><label>Password</label><input type="password" name="password" required minlength="6" autocomplete="new-password"></div>
+        <button type="submit" class="btn btn-primary" id="signup-btn">Create account</button>
       </form>
       <script>
       (function () {
@@ -45,6 +47,13 @@
           document.getElementById('name-label').textContent = inst ? 'Your name (institute admin)' : 'Your name';
         }
         document.querySelectorAll('input[name=account_type]').forEach(function (r) { r.addEventListener('change', sync); });
+        // Stop double taps: a second submit used to send a second code.
+        var form = document.getElementById('signup-form'), btn = document.getElementById('signup-btn'), sent = false;
+        form.addEventListener('submit', function (e) {
+          if (sent) { e.preventDefault(); return; }
+          sent = true; btn.disabled = true; btn.textContent = 'Creating your account…';
+          setTimeout(function () { sent = false; btn.disabled = false; btn.textContent = 'Create account'; }, 15000);
+        });
       })();
       </script>
       <span style="font-size: 13px; color: var(--faint);">Already have an account? <a href="/login">Log in</a></span>
