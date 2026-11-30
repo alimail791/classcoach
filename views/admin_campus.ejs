@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'CampusOne — ClassCoach Admin' }) %></head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-direction: column;">
+  <div class="topbar">
+    <div class="crumbs">
+      <a href="/admin" style="font-family: 'Newsreader', serif; font-size: 18px; color: var(--ink); text-decoration: none;">ClassCoach Admin</a>
+      <span style="color: var(--faint);">/ CampusOne</span>
+    </div>
+    <a href="/admin/campus/billing.csv" class="btn btn-ghost">⬇ Billing CSV</a>
+  </div>
+  <div class="content" style="max-width: 1200px; margin: 0 auto; width: 100%;">
+    <div class="grid-4">
+      <div class="card stat-card"><span class="label">Colleges</span><span class="value"><%= totals.colleges %></span><span class="sub"><%= totals.groups %> groups</span></div>
+      <div class="card stat-card"><span class="label">Students</span><span class="value"><%= totals.students %></span><span class="sub"><%= totals.rated %> rated their skills · <%= totals.verified %> took a skill check</span></div>
+      <div class="card stat-card"><span class="label">Ready / placed</span><span class="value"><%= totals.ready %> / <%= totals.placed %></span><span class="sub">across all colleges</span></div>
+      <div class="card stat-card"><span class="label">Pay-after-placement fees due</span><span class="value" style="font-size: 26px;"><%= rupees(totals.fees) %></span><span class="sub"><%= totals.ppaGroups %> group<%= totals.ppaGroups === 1 ? '' : 's' %> on this model</span></div>
+      <div class="card stat-card"><span class="label">Company postings</span><span class="value"><%= totals.postings %></span><span class="sub"><%= totals.pending %> waiting for college approval</span></div>
+      <div class="card stat-card"><span class="label">Skill checks taken</span><span class="value"><%= totals.checks %></span><span class="sub">all colleges</span></div>
+      <div class="card stat-card"><span class="label">Coach questions</span><span class="value"><%= totals.coach %></span><span class="sub">asked by students</span></div>
+      <div class="card stat-card"><span class="label">Companies listed</span><span class="value"><%= totals.companies %></span><span class="sub">in company finders</span></div>
+    </div>
+
+    <div class="card" style="overflow-x: auto;">
+      <div style="padding: 18px 20px 4px;"><h2 style="font-size: 18px;">Colleges and groups</h2></div>
+      <% if (!groups.length) { %>
+        <div style="padding: 20px; font-size: 14px; color: var(--muted);">No CampusOne groups yet.</div>
+      <% } else { %>
+      <table class="plain">
+        <thead><tr><th>College / group</th><th>Owner</th><th>Billing</th><th>Students</th><th>Ready</th><th>Placed</th><th>Fees due</th><th>Postings</th><th>Last active</th></tr></thead>
+        <tbody>
+          <% groups.forEach(function (g) { %>
+            <tr>
+              <td><strong><%= g.college || '—' %></strong><div style="font-size: 12px; color: var(--faint);"><%= g.title %> · <%= g.domainName %> · code <%= g.code %><%= g.open ? '' : ' · closed' %></div></td>
+              <td style="font-size: 13px;"><%= g.owner_name %><div style="font-size: 12px; color: var(--faint);"><a href="mailto:<%= g.owner_email %>"><%= g.owner_email %></a><%= g.institute_name ? ' · ' + g.institute_name : '' %></div></td>
+              <td style="font-size: 13px;"><span class="badge <%= g.fee_model === 'ppa' ? 'badge-warm' : 'badge-neutral' %>"><%= g.fee_model === 'ppa' ? 'Pay after placement' : 'Licence' %></span></td>
+              <td style="font-size: 13px;"><%= g.students %><div style="font-size: 12px; color: var(--faint);"><%= g.rated %> rated · <%= g.verified %> checked</div></td>
+              <td style="font-size: 13px;"><%= g.ready %></td>
+              <td style="font-size: 13px;"><%= g.placement.placed %><% if (g.placement.median) { %><div style="font-size: 12px; color: var(--faint);">median <%= lpa(g.placement.median) %></div><% } %></td>
+              <td style="font-size: 13px;"><%= g.fee_model === 'ppa' ? rupees(g.fees) : '—' %></td>
+              <td style="font-size: 13px;"><%= g.postings %><%= g.pending ? ' (' + g.pending + ' pending)' : '' %></td>
+              <td style="font-size: 13px;"><%= String(g.lastActive).slice(0, 10) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% } %>
+    </div>
+
+    <div class="grid-2" style="align-items: start;">
+      <div class="card" style="overflow-x: auto;">
+        <div style="padding: 18px 20px 4px;"><h2 style="font-size: 18px;">Latest company postings</h2><p style="margin: 4px 0 0; font-size: 13px; color: var(--faint);">Companies hiring through Hire from us — also leads for other colleges.</p></div>
+        <% if (!postings.length) { %><div style="padding: 20px; font-size: 14px; color: var(--muted);">None yet.</div><% } else { %>
+        <table class="plain">
+          <thead><tr><th>Company / role</th><th>Recruiter</th><th>College</th><th>Status</th></tr></thead>
+          <tbody>
+            <% postings.forEach(function (p) { %>
+              <tr>
+                <td style="font-size: 13px;"><strong><%= p.company %></strong><div style="font-size: 12px; color: var(--faint);"><%= p.role %><%= p.openings ? ' · ' + p.openings + ' openings' : '' %><%= p.salary ? ' · ' + p.salary : '' %></div></td>
+                <td style="font-size: 13px;"><%= p.recruiter_name %><div style="font-size: 12px;"><a href="mailto:<%= p.recruiter_email %>"><%= p.recruiter_email %></a><%= p.recruiter_phone ? ' · ' + p.recruiter_phone : '' %></div></td>
+                <td style="font-size: 13px;"><%= p.college || p.group_title %></td>
+                <td style="font-size: 13px;"><span class="badge <%= p.status === 'live' ? 'badge-good' : 'badge-warm' %>"><%= p.status === 'live' ? 'Approved' : 'Pending' %></span><div style="font-size: 11px; color: var(--faint);"><%= String(p.created_at).slice(0, 10) %></div></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+      <div class="card" style="overflow-x: auto;">
+        <div style="padding: 18px 20px 4px;"><h2 style="font-size: 18px;">Latest placements</h2></div>
+        <% if (!placements.length) { %><div style="padding: 20px; font-size: 14px; color: var(--muted);">None yet.</div><% } else { %>
+        <table class="plain">
+          <thead><tr><th>Student</th><th>Company</th><th>Package</th><th>Fee</th></tr></thead>
+          <tbody>
+            <% placements.forEach(function (p) { %>
+              <tr>
+                <td style="font-size: 13px;"><strong><%= p.name %></strong><div style="font-size: 12px; color: var(--faint);"><%= p.college || p.group_title %> · <%= p.placed_at %></div></td>
+                <td style="font-size: 13px;"><%= p.placed_company %><div style="font-size: 12px; color: var(--faint);"><%= p.placed_role %></div></td>
+                <td style="font-size: 13px;"><%= lpa(p.placed_ctc) %></td>
+                <td style="font-size: 13px;"><%= p.fee_model === 'ppa' ? rupees(slabFor(p.placed_ctc).fee) : '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
