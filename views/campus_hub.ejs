@@ -12,6 +12,27 @@
         get a gap plan and build an ATS-friendly resume — and you see who is ready, who is close and who needs a nudge.
       </p>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <% if (cohorts.length) { %>
+        <a href="/campus/overview" class="card" style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink);">
+          <span><strong>Campus overview</strong><br><span style="font-size: 13px; color: var(--muted);">All departments' readiness, skill gaps, hiring and placements on one page — for the principal and IQAC.</span></span>
+          <span class="btn btn-primary" style="padding: 9px 14px;">Open</span>
+        </a>
+      <% } %>
+
+      <% if (cohorts.length) { %>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="font-size: 18px;">Your groups</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+          <% cohorts.forEach(function (c) { %>
+            <a href="/campus/cohorts/<%= c.id %>" class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink);">
+              <div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline;"><strong style="font-size: 16px;"><%= c.title %></strong><span class="badge <%= c.open ? 'badge-good' : 'badge-neutral' %>"><%= c.open ? 'Open' : 'Closed' %></span></div>
+              <span style="font-size: 13px; color: var(--muted);"><%= [c.domainName, c.college].filter(Boolean).join(' · ') %></span>
+              <span style="font-size: 13px;"><strong><%= c.students %></strong> students · <strong><%= c.jobs %></strong> target jobs · code <strong style="letter-spacing: 1px;"><%= c.code %></strong></span>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+      <% } %>
 
       <div class="grid-2" style="align-items: start;">
         <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
@@ -41,27 +62,6 @@
         </div>
       </div>
 
-      <div class="card" style="overflow-x: auto;">
-        <% if (!cohorts.length) { %>
-          <div style="padding: 20px; font-size: 14px; color: var(--muted);">No groups yet. Create one above.</div>
-        <% } else { %>
-        <table class="plain">
-          <thead><tr><th>Group</th><th>Domain</th><th>Code</th><th>Target jobs</th><th>Students</th><th>Status</th></tr></thead>
-          <tbody>
-            <% cohorts.forEach(function (c) { %>
-              <tr>
-                <td><a href="/campus/cohorts/<%= c.id %>" style="font-weight: 600;"><%= c.title %></a><div style="font-size: 12px; color: var(--faint);"><%= c.college %></div></td>
-                <td style="font-size: 13px;"><%= c.domainName %></td>
-                <td style="font-size: 13px; letter-spacing: 1px;"><%= c.code %></td>
-                <td style="font-size: 13px;"><%= c.jobs %></td>
-                <td style="font-size: 13px;"><%= c.students %></td>
-                <td><span class="badge <%= c.open ? 'badge-good' : 'badge-neutral' %>"><%= c.open ? 'Open' : 'Closed' %></span></td>
-              </tr>
-            <% }) %>
-          </tbody>
-        </table>
-        <% } %>
-      </div>
     </div>
   </div>
 </div>

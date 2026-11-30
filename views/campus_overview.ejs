@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Campus overview — CampusOne' }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;">Campus overview</h1></div>
+      <% if (placement.placed) { %><a class="btn btn-ghost" href="/campus/overview/naac-placements.csv" style="padding: 9px 14px;">All placements CSV for NAAC</a><% } %>
+    </div>
+    <div class="content">
+      <% if (!groups.length) { %>
+        <div class="card" style="padding: 22px; font-size: 14px; color: var(--muted);">No groups yet. <a href="/campus">Create a group</a> for each department first — this page then shows all of them together.</div>
+      <% } else { %>
+      <p style="margin: 0; font-size: 14px; color: var(--muted); max-width: 760px; line-height: 1.6;">
+        Every department's career readiness and placements on one page — for the principal, IQAC coordinator and placement head.
+        <%= groups.length %> group<%= groups.length === 1 ? '' : 's' %>, <%= totals.students %> students.
+      </p>
+
+      <div class="grid-4">
+        <div class="card stat-card"><span class="label">Ready to apply</span><span class="value"><%= totals.ready %></span><span class="sub">of <%= totals.students %> students</span></div>
+        <div class="card stat-card"><span class="label">Close</span><span class="value"><%= totals.close %></span><span class="sub">a few skills away</span></div>
+        <div class="card stat-card"><span class="label">Placed</span><span class="value"><%= placement.placed %></span><span class="sub"><%= totals.shortlisted %> shortlisted by companies</span></div>
+        <div class="card stat-card"><span class="label">Median / highest package</span><span class="value" style="font-size: 24px;"><%= placement.median ? placement.median : '—' %> / <%= placement.highest ? placement.highest : '—' %></span><span class="sub">₹ lakh per year</span></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div><h2 style="font-size: 18px;">Readiness by department</h2><p style="margin: 4px 0 0; font-size: 13px; color: var(--faint);">Average readiness of students with a target job. Green at or above the group's ready score, orange below it.</p></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px;">
+        <% groups.forEach(function (g) { var good = g.avg >= g.cohort.ready_threshold; %>
+          <a href="/campus/cohorts/<%= g.cohort.id %>" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; color: var(--ink);">
+            <div><strong style="font-size: 16px;"><%= g.cohort.title %></strong><div style="font-size: 12px; color: var(--faint);"><%= g.domainName %> · <%= g.total %> students · ready at <%= g.cohort.ready_threshold %></div></div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-family: 'Newsreader', serif; font-size: 30px; line-height: 1;"><%= g.avg %></span>
+              <div style="flex: 1; height: 10px; background: #EFE6D8; border-radius: 5px;" role="img" aria-label="Average readiness <%= g.avg %> out of 100"><div style="height: 10px; width: <%= g.avg %>%; border-radius: 5px; background: <%= good ? '#4F7A45' : 'var(--accent)' %>;"></div></div>
+              <span style="font-size: 12px; color: var(--muted);"><%= good ? 'On track' : 'Below ready' %></span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 13px;">
+              <div><strong><%= g.counts.ready %></strong> ready</div><div><strong><%= g.counts.close %></strong> close</div><div><strong><%= g.counts.risk %></strong> at risk</div>
+              <div><strong><%= g.placement.placed %></strong> placed</div><div style="grid-column: span 2;"><strong><%= g.verifiedStudents %></strong> with verified skills</div>
+            </div>
+            <div style="font-size: 13px; color: var(--muted);">Biggest gap: <%= g.topGap ? g.topGap[0] + ' (' + g.topGap[1] + ' student' + (g.topGap[1] === 1 ? '' : 's') + ')' : '—' %><%= g.placement.median ? ' · median package ' + lpa(g.placement.median) : '' %></div>
+          </a>
+        <% }) %>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items: start;">
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">Skill gaps across the campus</h2>
+          <% if (!topGaps.length) { %>
+            <p style="margin: 0; font-size: 14px; color: var(--muted);">Shows once students rate their skills and have target jobs.</p>
+          <% } else { var maxN = topGaps[0].n; topGaps.forEach(function (g) { %>
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <div style="display: flex; justify-content: space-between; font-size: 13px;"><span><%= g.name %></span><span><%= g.n %> student<%= g.n === 1 ? '' : 's' %></span></div>
+              <div style="height: 8px; background: #EFE6D8; border-radius: 4px;"><div style="height: 8px; width: <%= Math.round(g.n / maxN * 100) %>%; background: var(--accent); border-radius: 4px;"></div></div>
+            </div>
+          <% }) %>
+            <p style="margin: 4px 0 0; font-size: 12px; color: var(--faint);">Use these for add-on courses, faculty workshops and value-added programmes.</p>
+          <% } %>
+        </div>
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 style="font-size: 18px;">Hiring</h2>
+          <div class="grid-2" style="gap: 10px;">
+            <div><div style="font-size: 26px; font-family: 'Newsreader', serif;"><%= totals.partners %></div><div style="font-size: 13px; color: var(--muted);">hiring partner companies</div></div>
+            <div><div style="font-size: 26px; font-family: 'Newsreader', serif;"><%= totals.openings %></div><div style="font-size: 13px; color: var(--muted);">openings posted by companies</div></div>
+            <div><div style="font-size: 26px; font-family: 'Newsreader', serif;"><%= totals.shortlisted %></div><div style="font-size: 13px; color: var(--muted);">students shortlisted</div></div>
+            <div><div style="font-size: 26px; font-family: 'Newsreader', serif;"><%= totals.pending %></div><div style="font-size: 13px; color: var(--muted);">openings waiting for approval</div></div>
+          </div>
+          <% if (companies.length) { %>
+            <table class="plain" style="margin-top: 6px;">
+              <thead><tr><th>Top recruiters</th><th>Hired</th><th>Best package</th></tr></thead>
+              <tbody><% companies.forEach(function (c) { %><tr><td style="font-size: 13px;"><%= c.name %></td><td style="font-size: 13px;"><%= c.n %></td><td style="font-size: 13px;"><%= lpa(c.best) %></td></tr><% }) %></tbody>
+            </table>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 20px 22px; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center;">
+        <div style="flex: 1 1 320px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+          <strong style="color: var(--ink);">Accreditation evidence.</strong> Download every group's placements in one file (year, student, programme, employer, package) for NAAC criterion 5.2.1 and NIRF, and upload it to IQAC One.
+          <% if (hasPpa) { %><br><strong style="color: var(--ink);">Pay-after-placement fees due:</strong> <%= rupees(ppaFees) %> for placed students in pay-after-placement groups.<% } %>
+        </div>
+        <% if (placement.placed) { %><a class="btn btn-primary" href="/campus/overview/naac-placements.csv">Download placements CSV</a><% } else { %><span style="font-size: 13px; color: var(--faint);">Available once a placement is recorded.</span><% } %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>
