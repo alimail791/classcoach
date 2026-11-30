@@ -312,6 +312,7 @@ require('./lib/blogRoundup').startBlogRoundup(); // weekly 'new on the blog' ema
 require('./lib/instagramReels').startInstagramReelsJob(); // posts the daily promo Reel (needs IG_ACCESS_TOKEN)
 
 try { require('./lib/creditsMigration').migrateToCredits(); } catch (e) { console.error('Credits migration failed:', e.message); }
+try { require('./lib/blogImports').runBlogImports(); } catch (e) { console.error('Blog import failed:', e.message); }
 
 try { const n = seedBank(); if (n) console.log(`Loaded ${n} NEET bank questions`); } catch (e) { console.error('NEET bank load failed:', e.message); }
 
