@@ -21,6 +21,53 @@ function generateOtp() {
   return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 }
 
+const OTP_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 30 * 1000;
+
+function otpStillValid(t) {
+  return Boolean(t.email_otp && t.email_otp_expires && new Date(t.email_otp_expires) > new Date());
+}
+
+// Expiry is always "sent + 10 min", so time since the last send is
+// 10 min minus what's left.
+function msSinceOtpSent(t) {
+  if (!t.email_otp_expires) return Infinity;
+  return OTP_TTL_MS - (new Date(t.email_otp_expires) - new Date());
+}
+
+function sendOtp(to, name, otp) {
+  if (mailer.isConfigured()) {
+    mailer.sendOtpEmail({ to, name, otp }).catch((err) => console.error('OTP email failed to send:', err.message));
+  } else {
+    console.log(`[Signup OTP] Email not configured. Code for ${to}: ${otp}`);
+  }
+}
+
+// A repeat submit of the signup form for an account that is still waiting
+// for its code: update their details, keep the same code, and only re-send
+// it if the last email went out more than 30 seconds ago.
+function resumeUnverifiedSignup(req, res, existing, { name, phone, password, examTrack, accountType, instituteName }) {
+  const email = String(existing.email || req.body.email).toLowerCase().trim();
+  db.prepare('UPDATE teachers SET name = ?, phone = ?, password_hash = ?, exam_track = ? WHERE id = ?').run(
+    name.trim(),
+    phone.trim(),
+    bcrypt.hashSync(password, 10),
+    examTrack,
+    existing.id
+  );
+  if (accountType === 'institute' && !existing.institute_id) createInstitute(existing.id, instituteName);
+  const token = crypto.randomBytes(16).toString('hex');
+  db.prepare('UPDATE teachers SET session_token = ? WHERE id = ?').run(token, existing.id);
+  req.session.sessionToken = token;
+  req.session.teacherId = existing.id;
+  if (msSinceOtpSent(existing) > RESEND_COOLDOWN_MS) {
+    db.prepare('UPDATE teachers SET email_otp_expires = ? WHERE id = ?').run(new Date(Date.now() + OTP_TTL_MS).toISOString(), existing.id);
+    sendOtp(email, name.trim(), existing.email_otp);
+  }
+  console.log(`[Signup] Repeat submit for unverified ${email} — kept the same code`);
+  res.redirect('/verify-otp');
+}
+
 // Pages a landing page may send a new teacher to after signup (?next=/career).
 const AFTER_SIGNUP = ['/career', '/papers', '/campus'];
 // Pages a landing page may send a returning teacher to after login (?next=/campus).
@@ -34,7 +81,8 @@ router.get('/signup', (req, res) => {
     refCode: req.query.ref || '',
     track: req.query.track === 'neet_jee' ? 'neet_jee' : 'general',
     accountType: req.query.type === 'institute' ? 'institute' : 'teacher',
-    instituteName: ''
+    instituteName: '',
+    form: {}
   });
 });
 
@@ -46,7 +94,9 @@ router.post('/signup', (req, res) => {
   const again = (error, { record = true } = {}) => {
     // Keep real people who hit an error (not bots) so they can be followed up.
     if (record && (email || phone)) tracking.recordAttempt(req, { name, email, phone, accountType, status: 'failed', error });
-    return res.render('signup', { error, refCode: ref || '', track: examTrack, accountType, instituteName });
+    // Keep what they typed (never the password) so an error doesn't wipe the form.
+    const form = { name: String(name || '').slice(0, 120), email: String(email || '').slice(0, 200), phone: String(phone || '').slice(0, 30) };
+    return res.render('signup', { error, refCode: ref || '', track: examTrack, accountType, instituteName, form });
   };
   signupGuard.cleanupUnverified();
   const blocked = signupGuard.checkSignup(req);
@@ -58,10 +108,20 @@ router.post('/signup', (req, res) => {
   }
   if (!name || !email || !phone || !password) return again('All fields are required, including phone number.');
   if (accountType === 'institute' && !instituteName) return again('Enter your institute or coaching centre name.');
-  const existing = db.prepare('SELECT id, signup_verified, has_purchased FROM teachers WHERE email = ?').get(email.toLowerCase().trim());
+  const existing = db
+    .prepare('SELECT id, signup_verified, has_purchased, institute_id, email_otp, email_otp_expires FROM teachers WHERE email = ?')
+    .get(email.toLowerCase().trim());
+  if (existing && !existing.signup_verified && !existing.has_purchased && otpStillValid(existing)) {
+    // Same person submitted the form again (double tap, or went back and
+    // re-sent it) while their code is still valid. Keep the SAME code so the
+    // email they already have keeps working — a new code here made the first
+    // email's code "incorrect" and people gave up.
+    return resumeUnverifiedSignup(req, res, existing, { name, phone, password, examTrack, accountType, instituteName });
+  }
   if (existing && !existing.signup_verified && !existing.has_purchased) {
-    // They signed up earlier but never entered the OTP. Let them start again
-    // instead of being stuck behind "account already exists".
+    // They signed up earlier but never entered the OTP and the code has
+    // expired. Let them start again instead of being stuck behind
+    // "account already exists".
     signupGuard.removeUnverified(existing.id);
   } else if (existing) {
     return again('An account with that email already exists. Please log in, or use "Forgot password".');
@@ -119,13 +179,7 @@ router.post('/signup', (req, res) => {
   req.session.sessionToken = signupToken;
   req.session.teacherId = info.lastInsertRowid;
 
-  if (mailer.isConfigured()) {
-    mailer.sendOtpEmail({ to: email.toLowerCase().trim(), name: name.trim(), otp }).catch((err) => {
-      console.error('OTP email failed to send:', err.message);
-    });
-  } else {
-    console.log(`[Signup OTP] Email not configured. Code for ${email.toLowerCase().trim()}: ${otp}`);
-  }
+  sendOtp(email.toLowerCase().trim(), name.trim(), otp);
 
   res.redirect('/verify-otp');
 });
@@ -165,7 +219,8 @@ router.post('/verify-otp', (req, res) => {
   const teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(req.session.teacherId);
   if (!teacher) return res.redirect('/login');
 
-  const code = (req.body.code || '').trim();
+  // Accept pasted codes like "123 456" or "123-456".
+  const code = String(req.body.code || '').replace(/\D/g, '');
   const valid =
     teacher.email_otp &&
     code === teacher.email_otp &&
@@ -203,17 +258,13 @@ router.post('/verify-otp/resend', (req, res) => {
     return res.render('verify_otp', { email: teacher.email, error: 'Please wait a few seconds before requesting another code.', resent: null });
   }
 
-  const otp = generateOtp();
-  const otpExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  // Re-send the SAME code while it is still valid, so a slow first email
+  // still works when it finally arrives. Only make a new code once the old
+  // one has expired or was cancelled after too many wrong tries.
+  const otp = otpStillValid(teacher) ? teacher.email_otp : generateOtp();
+  const otpExpires = new Date(Date.now() + OTP_TTL_MS).toISOString();
   db.prepare('UPDATE teachers SET email_otp = ?, email_otp_expires = ?, email_otp_attempts = 0 WHERE id = ?').run(otp, otpExpires, teacher.id);
-
-  if (mailer.isConfigured()) {
-    mailer.sendOtpEmail({ to: teacher.email, name: teacher.name, otp }).catch((err) => {
-      console.error('OTP resend failed to send:', err.message);
-    });
-  } else {
-    console.log(`[Signup OTP] Email not configured. Code for ${teacher.email}: ${otp}`);
-  }
+  sendOtp(teacher.email, teacher.name, otp);
 
   res.redirect('/verify-otp?resent=1');
 });
@@ -331,6 +382,7 @@ router.post('/institute/login', (req, res) => handleLogin(req, res, 'institute_l
 router.post('/logout', (req, res) => {
   const t = req.session.teacherId ? db.prepare('SELECT institute_id FROM teachers WHERE id = ?').get(req.session.teacherId) : null;
   req.session.teacherId = null;
+  if (req.body && req.body.to === 'signup') return res.redirect('/signup');
   res.redirect(t && t.institute_id ? '/institute/login' : '/login');
 });
 

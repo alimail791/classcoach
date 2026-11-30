@@ -8,6 +8,9 @@
       <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">
         We sent a 6-digit code to <strong><%= email %></strong>. Enter it below to confirm your account.
       </p>
+      <p style="font-size: 13px; color: var(--faint); margin-top: -4px;">
+        Not in your inbox? Check <strong>Spam</strong> and <strong>Promotions</strong>. It can take a minute. The subject starts with the code.
+      </p>
       <% if (resent) { %><div class="flash flash-ok">A new code has been sent.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <form method="POST" action="/verify-otp" style="display: flex; flex-direction: column; gap: 16px;">
@@ -30,7 +33,10 @@
         <button type="submit" class="btn btn-ghost" style="width: 100%;">Resend code</button>
       </form>
       <span style="font-size: 13px; color: var(--faint);">
-        Wrong account? <form method="POST" action="/logout" style="display: inline;"><button type="submit" style="background: none; border: none; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: inherit;">Log out</button></form>
+        Typed the wrong email? <form method="POST" action="/logout" style="display: inline;"><input type="hidden" name="to" value="signup"><button type="submit" style="background: none; border: none; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: inherit;">Sign up again</button></form>
+      </span>
+      <span style="font-size: 13px; color: var(--faint);">
+        Still no code? <a href="https://wa.me/919443424064?text=<%= encodeURIComponent('Hi, I am signing up on ClassCoach with ' + email + ' but did not get the verification code.') %>" target="_blank" rel="noopener">WhatsApp us</a> and we'll set you up.
       </span>
     </div>
   </div>
