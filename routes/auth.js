@@ -22,7 +22,9 @@ function generateOtp() {
 }
 
 // Pages a landing page may send a new teacher to after signup (?next=/career).
-const AFTER_SIGNUP = ['/career', '/papers'];
+const AFTER_SIGNUP = ['/career', '/papers', '/campus'];
+// Pages a landing page may send a returning teacher to after login (?next=/campus).
+const AFTER_LOGIN = ['/campus'];
 
 router.get('/signup', (req, res) => {
   tracking.event(req, 'signup_view');
@@ -297,12 +299,21 @@ function handleLogin(req, res, view) {
   req.session.teacherId = teacher.id;
   req.session.sessionToken = token;
   // Institute admins land on their institute page when they use the institute login.
+  if (AFTER_LOGIN.includes(req.session.afterLogin)) {
+    const to = req.session.afterLogin;
+    req.session.afterLogin = null;
+    return res.redirect(to);
+  }
   if (view === 'institute_login' && teacher.institute_id && teacher.institute_role === 'owner') return res.redirect('/institute');
   res.redirect('/dashboard');
 }
 
 router.get('/login', (req, res) => {
-  res.render('login', { error: req.query.moved ? MOVED_MSG : null });
+  if (AFTER_LOGIN.includes(req.query.next)) {
+    if (req.session.teacherId) return res.redirect(req.query.next);
+    req.session.afterLogin = req.query.next;
+  }
+  res.render('login', { error: req.query.moved ? MOVED_MSG : null, campus: req.session.afterLogin === '/campus' });
 });
 
 router.post('/login', (req, res) => handleLogin(req, res, 'login'));
