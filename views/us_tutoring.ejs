@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<%- include('partials/head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #FBFAF7; }
+  .ust { font-family: Inter, system-ui, sans-serif; color: #13233F; background: #FBFAF7; line-height: 1.5; }
+  .ust *, .ust *::before, .ust *::after { box-sizing: border-box; }
+  .ust h1, .ust h2, .ust h3 { font-family: 'Space Grotesk', Inter, sans-serif; color: inherit; letter-spacing: normal; }
+  .ust h2 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 40px); line-height: 1.15; }
+  .ust h3 { margin: 0 0 8px; font-size: 20px; }
+  .ust p { margin: 0; }
+  .ust a { color: #13233F; }
+  .ust a:hover { color: #B5531A; }
+  .ust .wrap { max-width: 1160px; margin: 0 auto; }
+  .ust section { padding: 80px 20px; }
+  .ust .lead { font-size: 18px; color: #5B6678; margin-bottom: 36px; }
+  .ust .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .ust .card { background: #fff; border: 1px solid #E7E3DA; border-radius: 16px; padding: 24px; }
+  .ust .card p, .ust .muted { color: #5B6678; font-size: 16px; }
+  .ust .btn-o { display: inline-block; text-decoration: none; background: #C45A1C; color: #fff; padding: 15px 26px; border-radius: 12px; font-weight: 600; font-size: 17px; border: 0; cursor: pointer; font-family: inherit; }
+  .ust .btn-o:hover { background: #A84A14; color: #fff; }
+  .ust .btn-ghost { display: inline-block; text-decoration: none; border: 1px solid #4A5D80; color: #fff; padding: 15px 26px; border-radius: 12px; font-weight: 600; font-size: 17px; }
+  .ust .btn-ghost:hover { color: #fff; border-color: #fff; }
+  .ust header { background: #fff; border-bottom: 1px solid #E7E3DA; padding: 16px 20px; }
+  .ust header .wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .ust .brand { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; text-decoration: none; }
+  .ust nav { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; font-size: 15px; }
+  .ust nav a { text-decoration: none; }
+  .ust nav .btn-o { padding: 11px 18px; font-size: 15px; }
+  .ust .dark { background: #13233F; color: #fff; }
+  .ust .dark a.btn-o, .ust .dark a.btn-ghost { color: #fff; }
+  .ust .hero .wrap { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
+  .ust .hero h1 { margin: 0 0 20px; font-size: clamp(36px, 5vw, 56px); line-height: 1.05; }
+  .ust .kicker { font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #F6B489; margin-bottom: 18px; }
+  .ust .hero p.sub { font-size: 19px; color: #C9D3E3; max-width: 560px; margin-bottom: 30px; }
+  .ust .chips { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 28px; font-size: 15px; color: #C9D3E3; }
+  .ust .report { background: #fff; color: #13233F; border-radius: 20px; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,.25); flex: 1 1 360px; min-width: 0; }
+  .ust .bar { height: 8px; background: #EEEAE2; border-radius: 8px; }
+  .ust .bar span { display: block; height: 8px; border-radius: 8px; background: #2D5BA8; }
+  .ust .step-n { width: 48px; height: 48px; border-radius: 50%; background: #FFF3EA; color: #B5531A; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; margin-bottom: 14px; }
+  .ust .why { background: #EEF2F9; border-radius: 16px; padding: 24px; }
+  .ust .why p { color: #3E4A5E; font-size: 15px; }
+  .ust .plan { background: #fff; color: #13233F; border-radius: 18px; padding: 28px; border: 3px solid #fff; }
+  .ust .plan.pop { border-color: #C45A1C; }
+  .ust .plan .tag { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #B5531A; min-height: 18px; }
+  .ust .price { font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 700; }
+  .ust .price small { font-size: 17px; font-weight: 500; color: #5B6678; }
+  .ust .plan a { display: block; text-align: center; text-decoration: none; background: #13233F; color: #fff; padding: 14px; border-radius: 10px; font-weight: 600; margin-top: 22px; }
+  .ust .offer { margin-top: 26px; padding: 18px 22px; border: 1px dashed #F6B489; border-radius: 14px; font-size: 17px; }
+  .ust .faq { padding: 18px 0; border-bottom: 1px solid #E7E3DA; }
+  .ust .book .wrap { display: flex; flex-wrap: wrap; gap: 44px; }
+  .ust form { flex: 1 1 460px; min-width: 0; background: #fff; border-radius: 18px; padding: 26px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .ust label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #13233F; }
+  .ust input, .ust select { font: inherit; font-weight: 400; font-size: 16px; padding: 12px 14px; border: 1px solid #CFC9BC; border-radius: 10px; background: #fff; color: #13233F; width: 100%; min-height: 48px; }
+  .ust .full { grid-column: 1 / -1; }
+  .ust .flash { padding: 14px 16px; border-radius: 12px; font-size: 16px; margin-bottom: 18px; }
+  .ust .ok { background: #E6F4EC; color: #14532D; }
+  .ust .err { background: #FDECEC; color: #7F1D1D; }
+  .ust .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .ust footer { padding: 28px 20px; background: #13233F; color: #C9D3E3; font-size: 14px; }
+  .ust footer .wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
+  .ust footer a { color: #C9D3E3; }
+</style>
+</head>
+<body>
+<div class="ust">
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="/us-tutoring">ClassCoach <span style="color:#C45A1C">Tutors</span></a>
+    <nav>
+      <a href="#subjects">Subjects</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn-o" href="#book">Book a free class</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero dark">
+  <div class="wrap">
+    <div style="flex: 1 1 500px; min-width: 0;">
+      <div class="kicker">Live 1-on-1 online tutoring · Grades 3–12</div>
+      <h1>Expert tutors your child will actually look forward to.</h1>
+      <p class="sub">Math, SAT/ACT and AP science with experienced teachers, live on Zoom after school and on weekends. Every class comes with a progress report, so you always know how your child is doing.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:14px;">
+        <a class="btn-o" href="#book">Book a free 30-min trial class</a>
+        <a class="btn-ghost" href="#pricing">See pricing</a>
+      </div>
+      <div class="chips"><span>No card needed for trial</span><span>Cancel anytime</span><span>From $28 a class</span></div>
+    </div>
+    <div class="report" aria-label="Sample weekly progress report">
+      <div class="muted" style="font-size:14px; margin-bottom:4px;">Weekly progress report</div>
+      <div style="font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:22px; margin-bottom:18px;">Grade 8 Math · Algebra</div>
+      <% [['Linear equations', 86], ['Fractions & ratios', 74], ['Graphing', 61], ['Word problems', 48]].forEach(function (s) { %>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; font-size:15px; margin-bottom:6px;"><span><%= s[0] %></span><strong><%= s[1] %>%</strong></div>
+          <div class="bar"><span style="width: <%= s[1] %>%"></span></div>
+        </div>
+      <% }) %>
+      <div style="margin-top:18px; padding:14px; background:#FFF3EA; border-radius:12px; font-size:14px;">Tutor note: Great progress on equations. Next week: word problems.</div>
+      <div class="muted" style="font-size:12px; margin-top:8px;">Sample report</div>
+    </div>
+  </div>
+</section>
+
+<section id="subjects">
+  <div class="wrap">
+    <h2>Subjects we teach</h2>
+    <p class="lead">Aligned with US school curriculum (Common Core and state standards).</p>
+    <div class="grid">
+      <% [
+        ['Math, Grades 3–8', 'Fractions, ratios, pre-algebra and algebra, built step by step until it clicks.'],
+        ['High School Math', 'Algebra I & II, Geometry, Pre-Calculus and Calculus help, homework and test prep.'],
+        ['SAT & ACT Prep', 'Timed practice tests, score reports and a study plan for the math and reading sections.'],
+        ['AP Physics', 'AP Physics 1, 2 and C: concepts, problem solving and full exam practice.'],
+        ['AP Chemistry', 'Stoichiometry to equilibrium, with clear explanations and practice questions.'],
+        ['AP Biology', 'Cell biology, genetics and ecology, plus free-response answer practice.']
+      ].forEach(function (s) { %>
+        <div class="card"><h3><%= s[0] %></h3><p><%= s[1] %></p></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="background:#fff; border-top:1px solid #E7E3DA; border-bottom:1px solid #E7E3DA;">
+  <div class="wrap">
+    <h2 style="margin-bottom:36px;">How it works</h2>
+    <div class="grid">
+      <% [
+        ['Book a free trial', 'Pick your child’s grade, subject and a time that suits your time zone.'],
+        ['Meet your tutor', 'A 30-minute live class to find gaps and agree on goals. No payment needed.'],
+        ['Learn every week', 'Regular live classes, practice tests between sessions and a progress report after each week.']
+      ].forEach(function (s, i) { %>
+        <div><div class="step-n"><%= i + 1 %></div><h3><%= s[0] %></h3><p class="muted"><%= s[1] %></p></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 style="margin-bottom:36px;">Why parents choose us</h2>
+    <div class="grid">
+      <% [
+        ['Experienced teachers', 'Every tutor is interviewed and checked on a demo class before teaching.'],
+        ['Progress you can see', 'Practice tests and weekly reports through the ClassCoach app.'],
+        ['US-friendly times', 'After-school evenings and weekends in Eastern, Central, Mountain and Pacific time.'],
+        ['Fair, simple pricing', 'Clear monthly plans, no contracts, cancel anytime.']
+      ].forEach(function (s) { %>
+        <div class="why"><h3><%= s[0] %></h3><p><%= s[1] %></p></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="dark">
+  <div class="wrap">
+    <h2>Simple monthly plans</h2>
+    <p class="lead" style="color:#C9D3E3;">60-minute live classes. Progress reports included. Cancel anytime.</p>
+    <div class="grid">
+      <% [
+        ['', 'Starter', '4 classes a month (1 per week)', '$139', '$35 per class', false],
+        ['Most popular', 'Steady', '8 classes a month (2 per week)', '$249', '$31 per class', true],
+        ['Best value', 'Intensive', '12 classes a month (3 per week)', '$339', '$28 per class', false]
+      ].forEach(function (p) { %>
+        <div class="plan<%= p[5] ? ' pop' : '' %>">
+          <div class="tag"><%= p[0] %></div>
+          <h3 style="margin:8px 0 4px; font-size:24px;"><%= p[1] %></h3>
+          <div class="muted" style="font-size:15px; margin-bottom:14px;"><%= p[2] %></div>
+          <div class="price"><%= p[3] %><small> /month</small></div>
+          <div class="muted" style="font-size:15px;"><%= p[4] %></div>
+          <a href="#book">Start with a free class</a>
+        </div>
+      <% }) %>
+    </div>
+    <div class="offer">Founding families offer: 20% off your first month when you join in January. Limited spots.</div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap" style="max-width:820px;">
+    <h2 style="margin-bottom:24px;">Questions parents ask</h2>
+    <% [
+      ['Where are your tutors based?', 'Our tutors are experienced teachers based in India who teach US curriculum online. That is how we keep prices fair while keeping quality high.'],
+      ['What do we need for classes?', 'A laptop or tablet with a camera and internet. Classes run on Zoom with a shared whiteboard.'],
+      ['Can we change the tutor?', 'Yes. If it is not a good fit, tell us and we will match a new tutor at no cost.'],
+      ['How do payments and cancellations work?', 'You pay monthly by card. Cancel anytime before your next billing date. Classes rescheduled with 24 hours’ notice are not lost.'],
+      ['Do you support homeschool families?', 'Yes. We can follow your curriculum or build a full plan for math and science.']
+    ].forEach(function (f) { %>
+      <div class="faq"><h3 style="font-size:19px;"><%= f[0] %></h3><p class="muted"><%= f[1] %></p></div>
+    <% }) %>
+  </div>
+</section>
+
+<section id="book" class="book" style="background:#FFF3EA;">
+  <div class="wrap">
+    <div style="flex: 1 1 340px; min-width: 0;">
+      <h2>Book a free 30-minute trial class</h2>
+      <p style="font-size:18px; color:#3E4A5E; margin:6px 0 18px;">Tell us about your child. We will match a tutor and confirm a time within 24 hours by email.</p>
+      <p style="font-size:16px; color:#3E4A5E;">Have a question first? Email us at <a href="mailto:info@classcoach.in">info@classcoach.in</a>.</p>
+    </div>
+    <div style="flex: 1 1 460px; min-width: 0;">
+      <% if (booked) { %><div class="flash ok" role="status">Thank you! Your request is in. Check your email — we will confirm your tutor and time within 24 hours.</div><% } %>
+      <% if (error) { %><div class="flash err" role="alert"><%= error %></div><% } %>
+      <form method="POST" action="/us-tutoring/book">
+        <label>Parent name<input name="parent_name" required maxlength="80" placeholder="Your name" autocomplete="name"></label>
+        <label>Email<input name="email" type="email" required maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
+        <label>Phone (optional)<input name="phone" type="tel" maxlength="30" placeholder="+1 " autocomplete="tel"></label>
+        <label>Child’s grade<input name="grade" required maxlength="40" placeholder="e.g. Grade 8"></label>
+        <label>Subject<input name="subject" required maxlength="80" placeholder="e.g. Algebra, SAT Math"></label>
+        <label>Your time zone
+          <select name="timezone">
+            <% timezones.forEach(function (tz) { %><option value="<%= tz %>"><%= tz %></option><% }) %>
+          </select>
+        </label>
+        <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <button class="btn-o full" type="submit">Book my free class</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <%= new Date().getFullYear() %> ClassCoach Tutors · A <a href="/">ClassCoach</a> service</span>
+    <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:info@classcoach.in">info@classcoach.in</a></span>
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

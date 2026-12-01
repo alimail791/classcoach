@@ -229,6 +229,20 @@
         <div class="card stat-card"><span class="label">Free papers today</span><span class="value"><%= freeToolStats.today %></span><span class="sub"><%= freeToolStats.week %> in the last 7 days</span></div>
       </div>
 
+      <h2 id="us-tutoring" style="font-size: 20px;">US tutoring trial requests</h2>
+      <div class="card" style="padding: 18px; overflow-x: auto;">
+        <% if (!usTutoring.length) { %>
+          <p style="margin: 0; color: var(--faint);">No requests yet. Form is on <a href="/us-tutoring">/us-tutoring</a>; each request is also emailed to ADMIN_NOTIFY_EMAIL (or info@classcoach.in).</p>
+        <% } else { %>
+          <table style="width: 100%; font-size: 14px; border-collapse: collapse;">
+            <tr style="text-align: left;"><th>When (UTC)</th><th>Parent</th><th>Email</th><th>Phone</th><th>Grade</th><th>Subject</th><th>Time zone</th></tr>
+            <% usTutoring.forEach(function (r) { %>
+              <tr style="border-top: 1px solid var(--line);"><td><%= r.created_at %></td><td><%= r.parent_name %></td><td><a href="mailto:<%= r.email %>"><%= r.email %></a></td><td><%= r.phone %></td><td><%= r.grade %></td><td><%= r.subject %></td><td><%= r.timezone %></td></tr>
+            <% }) %>
+          </table>
+        <% } %>
+      </div>
+
       <h2 id="testimonials" style="font-size: 20px;">Homepage reviews</h2>
       <% if (testimonialSaved) { %><div class="flash flash-ok"><%= testimonialSaved %></div><% } %>
       <div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
