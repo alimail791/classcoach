@@ -239,6 +239,7 @@ router.get('/admin', requireAdminSession, (req, res) => {
     careerSaved: req.query.careerSaved || null,
     testimonials: all('SELECT * FROM testimonials ORDER BY id DESC'),
     usTutoring: require('./us_tutoring').recentRequests(50),
+    usTutoringPayments: require('./us_tutoring').recentPayments(50),
     freeToolStats: require('../lib/freeTools').stats(),
     drip: require('../lib/emailDrip').stats(),
     dripMsg: req.query.dripMsg || null,

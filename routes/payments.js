@@ -219,6 +219,8 @@ router.post('/webhooks/razorpay', express.raw({ type: 'application/json' }), (re
     const payment = db.prepare('SELECT * FROM payments WHERE razorpay_order_id = ?').get(paymentEntity.order_id);
     if (payment && payment.status !== 'paid') {
       applyAndFinalizePayment(payment, paymentEntity.id);
+    } else if (!payment) {
+      require('./us_tutoring').finalizeRazorpay(paymentEntity.order_id, paymentEntity.id); // US tutoring (USD) orders
     }
   }
 
