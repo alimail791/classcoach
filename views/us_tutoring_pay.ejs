@@ -38,15 +38,16 @@
 <main>
 <% if (paid) { %>
   <h1>Thank you — you’re all set!</h1>
-  <div class="box">Your payment went through and your monthly plan is active. We will email you your class schedule and your tutor’s Zoom link within 24 hours.<br><br>Questions? Email <a href="mailto:info@classcoach.in">info@classcoach.in</a>.</div>
+  <div class="box">Your payment went through and your plan is active. We will email you your class schedule and your tutor’s Zoom link within 24 hours.<br><br>Questions? Email <a href="mailto:info@classcoach.in">info@classcoach.in</a>.</div>
 <% } else if (!enabled) { %>
   <h1>Start your monthly plan</h1>
   <div class="box">Online payments are being set up. To start your plan now, email <a href="mailto:info@classcoach.in">info@classcoach.in</a> with your child’s name and the plan you’d like, and we will send you a secure payment link.</div>
 <% } else { %>
   <h1>Start your monthly plan</h1>
-  <p class="muted">60-minute live 1-on-1 classes with weekly progress reports. Billed monthly by card. Cancel anytime.</p>
+  <p class="muted">60-minute live 1-on-1 classes with weekly progress reports. <%= provider === 'stripe' ? 'Billed monthly by card. Cancel anytime.' : 'Pay by card for one month at a time. No contract.' %></p>
   <% if (error) { %><div class="err" role="alert"><%= error %></div><% } %>
-  <form method="POST" action="/us-tutoring/checkout">
+  <div class="err" id="payErr" role="alert" style="display:none;"></div>
+  <form method="POST" action="/us-tutoring/checkout" id="payForm">
     <fieldset style="border:0; padding:0; margin:0;">
       <legend style="font-weight:600; font-size:14px; margin-bottom:10px;">Choose a plan</legend>
       <div class="plans">
@@ -63,10 +64,52 @@
     <div class="fields">
       <label class="f">Parent email<input type="email" name="email" required maxlength="120" value="<%= email %>" autocomplete="email" placeholder="you@example.com"></label>
       <label class="f">Child’s name<input type="text" name="student_name" required maxlength="80" placeholder="e.g. Emma"></label>
+      <% if (provider === 'razorpay') { %>
+        <label class="f">Discount code (optional)<input type="text" name="code" maxlength="30" placeholder="e.g. FOUNDING20" autocomplete="off"></label>
+      <% } %>
     </div>
-    <button type="submit">Continue to secure payment</button>
-    <p class="note">You’ll pay on Stripe’s secure checkout page. Have a founding families code? Enter it there.</p>
+    <button type="submit" id="payBtn">Continue to secure payment</button>
+    <p class="note"><%= provider === 'stripe' ? 'You’ll pay on Stripe’s secure checkout page. Have a founding families code? Enter it there.' : 'Secure card payment by Razorpay, charged in US dollars. We email you a link for each new month.' %></p>
   </form>
+  <% if (provider === 'razorpay') { %>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+  (function () {
+    var form = document.getElementById('payForm');
+    var btn = document.getElementById('payBtn');
+    var errBox = document.getElementById('payErr');
+    function showErr(msg) { errBox.textContent = msg; errBox.style.display = 'block'; btn.disabled = false; btn.textContent = 'Continue to secure payment'; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      errBox.style.display = 'none';
+      btn.disabled = true; btn.textContent = 'Starting payment…';
+      var fd = new FormData(form);
+      var body = { plan: fd.get('plan'), email: fd.get('email'), student_name: fd.get('student_name'), code: fd.get('code') || '' };
+      fetch('/us-tutoring/razorpay-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          if (o.error) return showErr(o.error);
+          var rzp = new Razorpay({
+            key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency,
+            name: 'ClassCoach Tutors', description: o.planName,
+            prefill: { email: o.email }, theme: { color: '#C45A1C' },
+            handler: function (resp) {
+              fetch('/us-tutoring/razorpay-verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resp) })
+                .then(function (r) { return r.json(); })
+                .then(function (v) { if (v.success) location.href = '/us-tutoring/paid'; else showErr(v.error || 'Payment could not be verified.'); })
+                .catch(function () { showErr('Network problem. If money was deducted, email info@classcoach.in.'); });
+            },
+            modal: { ondismiss: function () { btn.disabled = false; btn.textContent = 'Continue to secure payment'; } }
+          });
+          rzp.on('payment.failed', function (r) { showErr((r.error && r.error.description) || 'Payment failed. Please try another card.'); });
+          rzp.open();
+        })
+        .catch(function () { showErr('Could not start payment. Please try again.'); });
+    });
+  })();
+  </script>
+  <% } %>
 <% } %>
 </main>
 </div>

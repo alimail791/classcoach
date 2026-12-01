@@ -6,6 +6,7 @@ const express = require('express');
 const db = require('../lib/db');
 const mailer = require('../lib/mailer');
 const stripe = require('../lib/stripe');
+const razorpay = require('../lib/razorpay');
 
 const router = express.Router();
 const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
@@ -27,8 +28,12 @@ CREATE TABLE IF NOT EXISTS us_tutoring_requests (
 db.exec(`
 CREATE TABLE IF NOT EXISTS us_tutoring_payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider TEXT NOT NULL DEFAULT 'stripe',
   stripe_session_id TEXT UNIQUE,
   stripe_subscription_id TEXT,
+  razorpay_order_id TEXT UNIQUE,
+  razorpay_payment_id TEXT,
+  discount_pct INTEGER NOT NULL DEFAULT 0,
   email TEXT NOT NULL DEFAULT '',
   student_name TEXT NOT NULL DEFAULT '',
   plan TEXT NOT NULL DEFAULT '',
@@ -43,6 +48,20 @@ const PLANS = {
   steady: { id: 'steady', name: 'Steady', classes: '8 classes a month (2 per week)', cents: 24900 },
   intensive: { id: 'intensive', name: 'Intensive', classes: '12 classes a month (3 per week)', cents: 33900 }
 };
+
+// Which checkout the pay page uses: Stripe once STRIPE_SECRET_KEY is set,
+// otherwise Razorpay (USD — needs International Payments enabled on the
+// Razorpay account), otherwise "email us".
+function provider() {
+  if (stripe.isConfigured()) return 'stripe';
+  if (razorpay.isConfigured() && process.env.US_RAZORPAY_ENABLED !== '0') return 'razorpay';
+  return '';
+}
+
+// Founding families code for Razorpay checkout (Stripe uses its own promo codes).
+// Gives the % off a family's FIRST payment only.
+const PROMO_CODE = () => (process.env.US_PROMO_CODE || 'FOUNDING20').trim().toUpperCase();
+const PROMO_PCT = () => Math.min(90, Math.max(0, parseInt(process.env.US_PROMO_PCT || '20', 10) || 0));
 
 const TIMEZONES = ['Eastern', 'Central', 'Mountain', 'Pacific', 'Alaska', 'Hawaii', 'Other'];
 
@@ -141,7 +160,9 @@ router.get('/us-tutoring/pay', (req, res) => {
     email: clean(req.query.email, 120),
     paid: false,
     error: req.query.error || '',
-    enabled: stripe.isConfigured()
+    enabled: Boolean(provider()),
+    provider: provider(),
+    razorpayKeyId: process.env.RAZORPAY_KEY_ID || ''
   });
 });
 
@@ -191,7 +212,9 @@ router.get('/us-tutoring/paid', (req, res) => {
     email: '',
     paid: true,
     error: '',
-    enabled: true
+    enabled: true,
+    provider: provider(),
+    razorpayKeyId: ''
   });
 });
 
@@ -209,7 +232,7 @@ router.post('/us-tutoring/stripe-webhook', express.raw({ type: 'application/json
       const studentName = (o.metadata || {}).student_name || '';
       const r = db
         .prepare(
-          'INSERT OR IGNORE INTO us_tutoring_payments (stripe_session_id, stripe_subscription_id, email, student_name, plan, amount_cents) VALUES (?, ?, ?, ?, ?, ?)'
+          "INSERT OR IGNORE INTO us_tutoring_payments (provider, stripe_session_id, stripe_subscription_id, email, student_name, plan, amount_cents) VALUES ('stripe', ?, ?, ?, ?, ?, ?)"
         )
         .run(o.id, o.subscription || '', email, studentName, plan ? plan.id : '', o.amount_total || 0);
       if (r.changes && mailer.isConfigured()) {
@@ -230,8 +253,81 @@ router.post('/us-tutoring/stripe-webhook', express.raw({ type: 'application/json
   res.json({ received: true });
 });
 
+// ---- Razorpay (USD, one payment per month) ----
+router.post('/us-tutoring/razorpay-order', express.json({ limit: '4kb' }), async (req, res) => {
+  if (provider() !== 'razorpay') return res.status(400).json({ error: 'Online payment is not available right now. Please email info@classcoach.in.' });
+  const plan = PLANS[req.body.plan];
+  const email = clean(req.body.email, 120).toLowerCase();
+  const studentName = clean(req.body.student_name, 80);
+  const code = clean(req.body.code, 30).toUpperCase();
+  if (!plan || !mailer.looksLikeEmail(email) || !studentName) {
+    return res.status(400).json({ error: 'Please choose a plan and enter your email and your child’s name.' });
+  }
+  let pct = 0;
+  if (code) {
+    const paidBefore = db.prepare("SELECT id FROM us_tutoring_payments WHERE email = ? AND status IN ('active','paid')").get(email);
+    if (code !== PROMO_CODE() || !PROMO_PCT()) return res.status(400).json({ error: 'That code is not valid.' });
+    if (paidBefore) return res.status(400).json({ error: 'That code is for your first month only.' });
+    pct = PROMO_PCT();
+  }
+  const cents = Math.round((plan.cents * (100 - pct)) / 100);
+  try {
+    const order = await razorpay.createOrder({
+      amountPaise: cents, // smallest unit: cents for USD
+      currency: 'USD',
+      receipt: `ust_${Date.now()}`,
+      notes: { product: 'us_tutoring', plan: plan.id, email, student_name: studentName }
+    });
+    db.prepare(
+      "INSERT INTO us_tutoring_payments (provider, razorpay_order_id, email, student_name, plan, amount_cents, discount_pct, status) VALUES ('razorpay', ?, ?, ?, ?, ?, ?, 'created')"
+    ).run(order.id, email, studentName, plan.id, cents, pct);
+    res.json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID, planName: `${plan.name} — ${plan.classes}`, email });
+  } catch (e) {
+    console.error('[us-tutoring] razorpay order failed:', e.message || e);
+    res.status(500).json({ error: 'Payment could not start. Please try again or email info@classcoach.in.' });
+  }
+});
+
+// Marks a Razorpay order paid (client verify or the shared /webhooks/razorpay backstop).
+// Returns true if this order belongs to US tutoring.
+function finalizeRazorpay(orderId, paymentId) {
+  const row = db.prepare("SELECT * FROM us_tutoring_payments WHERE razorpay_order_id = ? AND provider = 'razorpay'").get(orderId);
+  if (!row) return false;
+  if (row.status === 'paid') return true;
+  db.prepare("UPDATE us_tutoring_payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?").run(paymentId, row.id);
+  const plan = PLANS[row.plan];
+  if (mailer.isConfigured()) {
+    const amount = `$${(row.amount_cents / 100).toFixed(2)}`;
+    mailer
+      .sendPlainEmail({
+        to: NOTIFY_TO(),
+        subject: `US tutoring payment: ${row.student_name} — ${plan ? plan.name : row.plan} (${amount})`,
+        text: `Parent email: ${row.email}\nStudent: ${row.student_name}\nPlan: ${plan ? plan.name + ' — ' + plan.classes : row.plan}\nPaid: ${amount}${row.discount_pct ? ` (${row.discount_pct}% founding discount)` : ''}\nRazorpay payment: ${paymentId}\n\nThis covers one month. Schedule their classes and send next month's link: ${SITE_ORIGIN}/us-tutoring/pay?plan=${row.plan}&email=${encodeURIComponent(row.email)}`
+      })
+      .catch((e) => console.error('[us-tutoring] payment email failed:', e.message));
+    mailer
+      .sendPlainEmail({
+        to: row.email,
+        subject: 'Payment received — ClassCoach Tutors',
+        text: `Hi,\n\nWe received your payment of ${amount} for ${row.student_name}'s ${plan ? plan.name + ' plan (' + plan.classes + ')' : 'plan'}.\nWe will email the class schedule and Zoom link within 24 hours.\n\nQuestions? Reply to this email or write to info@classcoach.in.\n\nClassCoach Tutors`
+      })
+      .catch((e) => console.error('[us-tutoring] receipt email failed:', e.message));
+  }
+  return true;
+}
+
+router.post('/us-tutoring/razorpay-verify', express.json({ limit: '4kb' }), (req, res) => {
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) return res.status(400).json({ error: 'Missing payment details.' });
+  if (!razorpay.verifyPaymentSignature({ orderId: razorpay_order_id, paymentId: razorpay_payment_id, signature: razorpay_signature })) {
+    return res.status(400).json({ error: 'Payment could not be verified. If money was deducted, email info@classcoach.in.' });
+  }
+  if (!finalizeRazorpay(razorpay_order_id, razorpay_payment_id)) return res.status(404).json({ error: 'Order not found.' });
+  res.json({ success: true });
+});
+
 function recentPayments(limit = 50) {
-  return db.prepare('SELECT * FROM us_tutoring_payments ORDER BY id DESC LIMIT ?').all(limit);
+  return db.prepare("SELECT * FROM us_tutoring_payments WHERE status != 'created' ORDER BY id DESC LIMIT ?").all(limit);
 }
 
 function recentRequests(limit = 50) {
@@ -241,3 +337,4 @@ function recentRequests(limit = 50) {
 module.exports = router;
 module.exports.recentRequests = recentRequests;
 module.exports.recentPayments = recentPayments;
+module.exports.finalizeRazorpay = finalizeRazorpay;
