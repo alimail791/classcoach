@@ -30,7 +30,7 @@
           <%- include('logo', { size: 30 }) %>
           <span style="font-family: 'Newsreader', serif; font-size: 20px;">ClassCoach</span>
         </a>
-        <p>Grade less. Teach more. AI tests, instant grading and WhatsApp parent reports for Indian teachers, tutors and coaching centres.</p>
+        <% if (typeof current !== 'undefined' && current === 'homeschool-quiz-generator') { %><p>Grade less. Teach more. AI quizzes, instant grading and progress reports for homeschool parents and tutors.</p><% } else { %><p>Grade less. Teach more. AI tests, instant grading and WhatsApp parent reports for Indian teachers, tutors and coaching centres.</p><% } %>
         <div class="ftr-contact">
           <a class="ftr-wa" href="https://wa.me/919443424064?text=Hi%2C%20I%27d%20like%20to%20know%20more%20about%20ClassCoach" target="_blank" rel="noopener">💬 WhatsApp us</a>
           <a href="mailto:info@classcoach.in" style="font-size: 14px; color: var(--muted);">info@classcoach.in</a>
