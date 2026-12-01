@@ -41,7 +41,7 @@ router.get('/app', (req, res) => {
   if (req.session.studentId) return res.redirect('/student/dashboard?app=1');
   if (req.session.parentStudentId) return res.redirect('/parent/dashboard?app=1');
   res.set('Cache-Control', 'no-store');
-  res.render('app_welcome');
+  res.render('app_welcome', require('./auth').googleView(req));
 });
 
 // Offline page cached by the service worker.
