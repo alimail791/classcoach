@@ -611,3 +611,4 @@ router.post('/welcome/phone', requireTeacher, (req, res) => {
 });
 
 module.exports = router;
+module.exports.googleView = googleView;
