@@ -4,7 +4,7 @@ const express = require('express');
 const fs = require('fs');
 const crypto = require('crypto');
 const db = require('../lib/db');
-const { storeReel, tick, getAuth, igConfigured, videoPath } = require('../lib/instagramReels');
+const { storeReel, tick, getAuth, igConfigured, handoffConfigured, videoPath } = require('../lib/instagramReels');
 
 const router = express.Router();
 
@@ -25,7 +25,7 @@ router.put('/api/instagram-reels/upload', requireKey, express.raw({ type: 'video
   try { m = JSON.parse(Buffer.from(req.get('x-reel-meta') || '', 'base64').toString('utf8') || '{}'); } catch (e) { /* keep {} */ }
   if (!isDate(m.date)) return res.status(400).json({ error: 'Bad date' });
   const r = storeReel({ ...m, body: req.body });
-  res.json({ ok: true, ...r, instagramConnected: igConfigured() });
+  res.json({ ok: true, ...r, instagramConnected: igConfigured() || handoffConfigured() });
 });
 
 // GET /api/instagram-reels/video/:id.mp4 — public, so Instagram can fetch the video.
