@@ -69,7 +69,7 @@
       <% } %>
     </div>
     <button type="submit" id="payBtn">Continue to secure payment</button>
-    <p class="note"><%= provider === 'stripe' ? 'You’ll pay on Stripe’s secure checkout page. Have a founding families code? Enter it there.' : 'Secure card payment by Razorpay, charged in US dollars. We email you a link for each new month.' %></p>
+    <p class="note"><%= provider === 'stripe' ? 'You’ll pay on Stripe’s secure checkout page. Have a founding families code? Enter it there.' : 'Secure card payment by Razorpay, charged in US dollars. We email you a link for each new month.' %> <a href="/refund-policy">Refund &amp; cancellation policy</a>.</p>
   </form>
   <% if (provider === 'razorpay') { %>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
