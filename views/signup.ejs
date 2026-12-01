@@ -9,7 +9,7 @@
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">Free for 1 month. No card needed. Takes under a minute.</p>
       <%- include('partials/google_button', { dividerText: 'or sign up with email' }) %>
-      <% var f = typeof form !== 'undefined' && form ? form : {}; %>
+      <% var f = typeof form !== 'undefined' && form ? form : {}; var us = typeof region !== 'undefined' && region === 'us'; %>
       <form method="POST" action="/signup" id="signup-form" style="display: flex; flex-direction: column; gap: 16px;">
         <input type="hidden" name="ref" value="<%= refCode %>">
         <input type="hidden" name="ft" value="<%= typeof signupFormToken !== 'undefined' ? signupFormToken : '' %>">
@@ -17,15 +17,15 @@
         <% var at = typeof accountType !== 'undefined' ? accountType : 'teacher'; %>
         <div class="field"><label>Account type</label>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <label style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;"><input type="radio" name="account_type" value="teacher" <%= at !== 'institute' ? 'checked' : '' %>> Individual teacher / tutor</label>
-            <label style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;"><input type="radio" name="account_type" value="institute" <%= at === 'institute' ? 'checked' : '' %>> Institute / coaching centre</label>
+            <label style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;"><input type="radio" name="account_type" value="teacher" <%= at !== 'institute' ? 'checked' : '' %>> <%= us ? 'Homeschool parent / tutor' : 'Individual teacher / tutor' %></label>
+            <label style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;"><input type="radio" name="account_type" value="institute" <%= at === 'institute' ? 'checked' : '' %>> <%= us ? 'Tutoring center / co-op' : 'Institute / coaching centre' %></label>
           </div>
         </div>
         <div class="field" id="inst-fields" <%= at === 'institute' ? '' : 'hidden' %>>
-          <label>Institute name</label><input name="institute_name" value="<%= typeof instituteName !== 'undefined' ? instituteName : '' %>" placeholder="e.g. Raise Academy">
-          <span style="font-size: 12px; color: var(--muted);">14-day free trial: you plus 2 teachers and 20 students, with the NEET/JEE question bank. You add your teachers' logins after signing up.</span>
+          <label>Institute name</label><input name="institute_name" value="<%= typeof instituteName !== 'undefined' ? instituteName : '' %>" placeholder="<%= us ? 'e.g. Bright Minds Tutoring' : 'e.g. Raise Academy' %>">
+          <span style="font-size: 12px; color: var(--muted);">14-day free trial: you plus 2 teachers and 20 students<%= us ? '' : ', with the NEET/JEE question bank' %>. You add your teachers' logins after signing up.</span>
         </div>
-        <% if (neetJeeEnabled) { %>
+        <% if (neetJeeEnabled && !us) { %>
         <div class="field" id="track-field" <%= at === 'institute' ? 'hidden' : '' %>><label>I teach</label>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <label style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:14px;"><input type="radio" name="exam_track" value="general" <%= track !== 'neet_jee' ? 'checked' : '' %>> School / general subjects</label>
@@ -35,7 +35,7 @@
         <% } %>
         <div class="field"><label id="name-label"><%= at === 'institute' ? 'Your name (institute admin)' : 'Your name' %></label><input name="name" value="<%= f.name || '' %>" autocomplete="name" required></div>
         <div class="field"><label>Email</label><input type="email" name="email" value="<%= f.email || '' %>" autocomplete="email" required></div>
-        <div class="field"><label>Phone number</label><input type="tel" name="phone" value="<%= f.phone || '' %>" placeholder="+91 9xxxxxxxxx" autocomplete="tel" required></div>
+        <div class="field"><label><%= us ? 'Phone number (with country code)' : 'Phone number' %></label><input type="tel" name="phone" value="<%= f.phone || '' %>" placeholder="<%= us ? '+1 555 123 4567' : '+91 9xxxxxxxxx' %>" autocomplete="tel" required></div>
         <div class="field"><label>Password</label><input type="password" name="password" required minlength="6" autocomplete="new-password"></div>
         <button type="submit" class="btn btn-primary" id="signup-btn">Create account</button>
       </form>

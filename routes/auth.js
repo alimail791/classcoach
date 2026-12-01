@@ -88,6 +88,7 @@ router.get('/signup', (req, res) => {
   // Kept for "Continue with Google", which can't carry form fields.
   if (req.query.ref) req.session.signupRef = String(req.query.ref).slice(0, 40);
   if (req.query.track === 'neet_jee') req.session.signupTrack = 'neet_jee';
+  if (req.query.region === 'us') req.session.signupRegion = 'us';
   res.render('signup', {
     ...googleView(req),
     error: req.query.google === 'failed' ? 'Google sign-in didn\'t work just now. Please try again, or sign up with your email below.' : null,
@@ -95,7 +96,8 @@ router.get('/signup', (req, res) => {
     track: req.query.track === 'neet_jee' ? 'neet_jee' : 'general',
     accountType: req.query.type === 'institute' ? 'institute' : 'teacher',
     instituteName: '',
-    form: {}
+    form: {},
+    region: req.session.signupRegion || ''
   });
 });
 
@@ -109,7 +111,7 @@ router.post('/signup', (req, res) => {
     if (record && (email || phone)) tracking.recordAttempt(req, { name, email, phone, accountType, status: 'failed', error });
     // Keep what they typed (never the password) so an error doesn't wipe the form.
     const form = { name: String(name || '').slice(0, 120), email: String(email || '').slice(0, 200), phone: String(phone || '').slice(0, 30) };
-    return res.render('signup', { ...googleView(req), error, refCode: ref || '', track: examTrack, accountType, instituteName, form });
+    return res.render('signup', { ...googleView(req), error, refCode: ref || '', track: examTrack, accountType, instituteName, form, region: req.session.signupRegion || '' });
   };
   signupGuard.cleanupUnverified();
   const blocked = signupGuard.checkSignup(req);
