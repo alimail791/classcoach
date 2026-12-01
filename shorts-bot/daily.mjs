@@ -62,7 +62,7 @@ function reelCaption(s) {
     "",
     `👉 ${s.result}`,
     "",
-    "Start free at classcoach.in — link in bio 🔗",
+    "Start free: type classcoach.in in your browser 🔗",
     "Follow for a new teacher tool every day 📚",
     "",
     [...BASE_TAGS, ...s.tags, "TeacherLife", "Teaching", "IndianTeachers"].filter((t, i, a) => a.indexOf(t) === i).map((t) => `#${t}`).join(" "),
