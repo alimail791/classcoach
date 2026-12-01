@@ -1,0 +1,116 @@
+// US tutoring landing page (/us-tutoring) — live 1-on-1 online tutoring for
+// US students. The "Book a free class" form saves a request and emails it to
+// ADMIN_NOTIFY_EMAIL (falls back to info@classcoach.in); the parent gets a
+// confirmation email. Requests are listed in the admin dashboard.
+const express = require('express');
+const db = require('../lib/db');
+const mailer = require('../lib/mailer');
+
+const router = express.Router();
+const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
+const NOTIFY_TO = () => (process.env.ADMIN_NOTIFY_EMAIL || 'info@classcoach.in').trim();
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS us_tutoring_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  parent_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  grade TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL DEFAULT '',
+  timezone TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+
+const TIMEZONES = ['Eastern', 'Central', 'Mountain', 'Pacific', 'Alaska', 'Hawaii', 'Other'];
+
+// Simple per-IP limit so the public form can't be used to spam emails.
+const recent = new Map();
+function tooMany(ip) {
+  const now = Date.now();
+  const list = (recent.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+  list.push(now);
+  recent.set(ip, list);
+  if (recent.size > 5000) recent.clear();
+  return list.length > 5;
+}
+
+const clean = (v, max) => String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
+
+router.get('/us-tutoring', (req, res) => {
+  res.render('us_tutoring', {
+    title: 'Online Tutoring for US Students — Math, SAT/ACT & AP | ClassCoach Tutors',
+    description:
+      'Live 1-on-1 online tutoring for US students in Grades 3–12: Math, SAT/ACT prep and AP Physics, Chemistry and Biology. Weekly progress reports. Free 30-minute trial class, from $28 a class.',
+    indexable: true,
+    canonicalUrl: `${SITE_ORIGIN}/us-tutoring`,
+    booked: req.query.booked === '1',
+    error: req.query.error || '',
+    timezones: TIMEZONES
+  });
+});
+
+router.post('/us-tutoring/book', async (req, res, next) => {
+  try {
+    if (req.body.website) return res.redirect('/us-tutoring?booked=1#book'); // honeypot: bots fill it
+    const parentName = clean(req.body.parent_name, 80);
+    const email = clean(req.body.email, 120).toLowerCase();
+    const phone = clean(req.body.phone, 30);
+    const grade = clean(req.body.grade, 40);
+    const subject = clean(req.body.subject, 80);
+    const timezone = TIMEZONES.includes(req.body.timezone) ? req.body.timezone : '';
+
+    if (!parentName || !mailer.looksLikeEmail(email) || !grade || !subject) {
+      return res.redirect(`/us-tutoring?error=${encodeURIComponent('Please fill in your name, a valid email, grade and subject.')}#book`);
+    }
+    if (tooMany(req.ip)) {
+      return res.redirect(`/us-tutoring?error=${encodeURIComponent('Too many requests. Please email info@classcoach.in instead.')}#book`);
+    }
+
+    db.prepare(
+      'INSERT INTO us_tutoring_requests (parent_name, email, phone, grade, subject, timezone) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(parentName, email, phone, grade, subject, timezone);
+
+    if (mailer.isConfigured()) {
+      const adminText = [
+        'New free trial class request (US tutoring):',
+        '',
+        `Parent: ${parentName}`,
+        `Email: ${email}`,
+        `Phone: ${phone || '-'}`,
+        `Grade: ${grade}`,
+        `Subject: ${subject}`,
+        `Time zone: ${timezone || '-'}`,
+        '',
+        'Reply within 24 hours to confirm a tutor and time.'
+      ].join('\n');
+      const parentText = [
+        `Hi ${parentName},`,
+        '',
+        `Thanks for booking a free 30-minute trial class for ${subject} (${grade}).`,
+        'We will match a tutor and email you a confirmed time within 24 hours.',
+        '',
+        'Questions? Just reply to this email or write to info@classcoach.in.',
+        '',
+        'ClassCoach Tutors',
+        `${SITE_ORIGIN}/us-tutoring`
+      ].join('\n');
+      await Promise.allSettled([
+        mailer.sendPlainEmail({ to: NOTIFY_TO(), subject: `US trial class request: ${parentName} — ${subject}, ${grade}`, text: adminText }),
+        mailer.sendPlainEmail({ to: email, subject: 'Your free trial class request — ClassCoach Tutors', text: parentText })
+      ]).then((rs) => rs.forEach((r) => r.status === 'rejected' && console.error('[us-tutoring] email failed:', r.reason && r.reason.message)));
+    }
+
+    res.redirect('/us-tutoring?booked=1#book');
+  } catch (e) {
+    next(e);
+  }
+});
+
+function recentRequests(limit = 50) {
+  return db.prepare('SELECT * FROM us_tutoring_requests ORDER BY id DESC LIMIT ?').all(limit);
+}
+
+module.exports = router;
+module.exports.recentRequests = recentRequests;

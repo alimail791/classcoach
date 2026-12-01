@@ -205,6 +205,7 @@ function publicUrls() {
       pri: '0.9'
     })),
     { loc: `${base}/campusone`, freq: 'monthly', pri: '0.8' },
+    { loc: `${base}/us-tutoring`, freq: 'monthly', pri: '0.8' },
     { loc: `${base}/blog`, freq: 'weekly', pri: '0.7' },
     ...require('./lib/directory').sitemapUrls(),
     { loc: `${base}/privacy`, freq: 'yearly', pri: '0.3' },
@@ -283,6 +284,7 @@ app.use('/', reportPublicRoutes);
 app.use('/', reportsHubRoutes);
 app.use('/', neetBankRoutes);
 app.use('/', require('./routes/tutors')); // tutor directory /tutors + Get listed form
+app.use('/', require('./routes/us_tutoring')); // US tutoring landing page + free trial booking (/us-tutoring)
 app.use('/', require('./routes/widgets')); // website widgets: join button, practice quiz, question of the day
 app.use('/', require('./routes/yneet')); // YNeet for your students + YNeet partner program
 app.use('/', require('./routes/network')); // Fees via VasulBook + sell tests / find resources on TestMandi
