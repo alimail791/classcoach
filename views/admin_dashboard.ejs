@@ -243,6 +243,20 @@
         <% } %>
       </div>
 
+      <h2 id="us-tutoring-payments" style="font-size: 20px;">US tutoring subscriptions (Stripe)</h2>
+      <div class="card" style="padding: 18px; overflow-x: auto;">
+        <% if (!usTutoringPayments.length) { %>
+          <p style="margin: 0; color: var(--faint);">No payments yet. After a trial, send the parent <a href="/us-tutoring/pay">/us-tutoring/pay?plan=steady</a> (plans: starter, steady, intensive).</p>
+        <% } else { %>
+          <table style="width: 100%; font-size: 14px; border-collapse: collapse;">
+            <tr style="text-align: left;"><th>When (UTC)</th><th>Student</th><th>Parent email</th><th>Plan</th><th>First payment</th><th>Status</th></tr>
+            <% usTutoringPayments.forEach(function (p) { %>
+              <tr style="border-top: 1px solid var(--line);"><td><%= p.created_at %></td><td><%= p.student_name %></td><td><a href="mailto:<%= p.email %>"><%= p.email %></a></td><td><%= p.plan %></td><td>$<%= (p.amount_cents / 100).toFixed(2) %></td><td><%= p.status %></td></tr>
+            <% }) %>
+          </table>
+        <% } %>
+      </div>
+
       <h2 id="testimonials" style="font-size: 20px;">Homepage reviews</h2>
       <% if (testimonialSaved) { %><div class="flash flash-ok"><%= testimonialSaved %></div><% } %>
       <div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<%- include('partials/head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #FBFAF7; }
+  .usp { font-family: Inter, system-ui, sans-serif; color: #13233F; min-height: 100vh; }
+  .usp * { box-sizing: border-box; }
+  .usp header { background: #fff; border-bottom: 1px solid #E7E3DA; padding: 16px 20px; }
+  .usp .brand { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #13233F; text-decoration: none; }
+  .usp main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  .usp h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(30px, 5vw, 40px); margin: 0 0 10px; color: #13233F; }
+  .usp .muted { color: #5B6678; font-size: 17px; margin: 0 0 28px; }
+  .usp .plans { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 24px; }
+  .usp .plan { display: block; position: relative; background: #fff; border: 2px solid #E7E3DA; border-radius: 16px; padding: 18px; cursor: pointer; }
+  .usp .plan input { position: absolute; opacity: 0; }
+  .usp .plan:has(input:checked) { border-color: #C45A1C; background: #FFF8F2; }
+  .usp .plan:has(input:focus-visible) { outline: 3px solid #2D5BA8; outline-offset: 2px; }
+  .usp .plan strong { font-family: 'Space Grotesk', sans-serif; font-size: 20px; display: block; }
+  .usp .price { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .usp .price small { font-size: 15px; color: #5B6678; font-weight: 500; }
+  .usp .fields { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 20px; }
+  .usp label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+  .usp input[type=email], .usp input[type=text] { font: inherit; font-size: 16px; font-weight: 400; padding: 12px 14px; border: 1px solid #CFC9BC; border-radius: 10px; min-height: 48px; width: 100%; }
+  .usp button { font: inherit; font-weight: 600; font-size: 17px; background: #C45A1C; color: #fff; border: 0; border-radius: 12px; padding: 16px 26px; cursor: pointer; width: 100%; }
+  .usp button:hover { background: #A84A14; }
+  .usp .note { font-size: 14px; color: #5B6678; margin-top: 14px; }
+  .usp .box { background: #fff; border: 1px solid #E7E3DA; border-radius: 16px; padding: 24px; font-size: 17px; line-height: 1.6; }
+  .usp .err { background: #FDECEC; color: #7F1D1D; padding: 14px 16px; border-radius: 12px; margin-bottom: 18px; }
+  .usp a { color: #13233F; }
+</style>
+</head>
+<body>
+<div class="usp">
+<header><a class="brand" href="/us-tutoring">ClassCoach <span style="color:#C45A1C">Tutors</span></a></header>
+<main>
+<% if (paid) { %>
+  <h1>Thank you — you’re all set!</h1>
+  <div class="box">Your payment went through and your monthly plan is active. We will email you your class schedule and your tutor’s Zoom link within 24 hours.<br><br>Questions? Email <a href="mailto:info@classcoach.in">info@classcoach.in</a>.</div>
+<% } else if (!enabled) { %>
+  <h1>Start your monthly plan</h1>
+  <div class="box">Online payments are being set up. To start your plan now, email <a href="mailto:info@classcoach.in">info@classcoach.in</a> with your child’s name and the plan you’d like, and we will send you a secure payment link.</div>
+<% } else { %>
+  <h1>Start your monthly plan</h1>
+  <p class="muted">60-minute live 1-on-1 classes with weekly progress reports. Billed monthly by card. Cancel anytime.</p>
+  <% if (error) { %><div class="err" role="alert"><%= error %></div><% } %>
+  <form method="POST" action="/us-tutoring/checkout">
+    <fieldset style="border:0; padding:0; margin:0;">
+      <legend style="font-weight:600; font-size:14px; margin-bottom:10px;">Choose a plan</legend>
+      <div class="plans">
+        <% plans.forEach(function (p) { %>
+          <label class="plan">
+            <input type="radio" name="plan" value="<%= p.id %>" <%= p.id === selected ? 'checked' : '' %>>
+            <strong><%= p.name %></strong>
+            <span class="muted" style="font-size:14px; margin:0;"><%= p.classes %></span>
+            <div class="price">$<%= p.cents / 100 %><small> /month</small></div>
+          </label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <div class="fields">
+      <label class="f">Parent email<input type="email" name="email" required maxlength="120" value="<%= email %>" autocomplete="email" placeholder="you@example.com"></label>
+      <label class="f">Child’s name<input type="text" name="student_name" required maxlength="80" placeholder="e.g. Emma"></label>
+    </div>
+    <button type="submit">Continue to secure payment</button>
+    <p class="note">You’ll pay on Stripe’s secure checkout page. Have a founding families code? Enter it there.</p>
+  </form>
+<% } %>
+</main>
+</div>
+</body>
+</html>
