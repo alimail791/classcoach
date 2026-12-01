@@ -261,6 +261,11 @@ router.get('/admin', requireAdminSession, (req, res) => {
     resetFor: req.query.resetFor || null,
     deleteError: req.query.deleteError || null,
     notifySent: req.query.notifySent || null,
+    activated: req.query.activated || null,
+    activatedEmailed: req.query.activatedEmailed || '',
+    activatedPhone: req.query.activatedPhone || '',
+    activatedWa: req.query.activatedWa || '',
+    activateError: req.query.activateError || null,
     notifyEmailError: req.query.notifyEmailError || null
   });
 });
@@ -486,6 +491,83 @@ router.post('/admin/teachers/:id/reset-password', requireAdminSession, async (re
     }
   }
   res.redirect(`/admin?resetLink=${encodeURIComponent(resetUrl)}&resetFor=${encodeURIComponent(target.name)}`);
+});
+
+// "Activate" on an incomplete signup: someone filled the form but never
+// entered the OTP, so their unverified account was cleaned up. This creates
+// (or finishes) their account with the normal free trial and sends them a
+// link to set a password and log in — no OTP needed. The admin also gets a
+// ready WhatsApp message with the same link.
+router.post('/admin/signups/:id/activate', requireAdminSession, async (req, res) => {
+  const bcrypt = require('bcryptjs');
+  const { trialExpiryFromNow } = require('../lib/plans');
+  const tracking = require('../lib/tracking');
+  const back = (params) => res.redirect('/admin?' + new URLSearchParams(params).toString() + '#signups');
+
+  const a = db.prepare('SELECT * FROM signup_attempts WHERE id = ?').get(req.params.id);
+  if (!a) return res.status(404).send('Not found');
+  const email = String(a.email || '').toLowerCase().trim();
+  if (!mailer.looksLikeEmail(email)) return back({ activateError: `No valid email for ${a.name || 'this signup'} — can't create an account.` });
+  const name = String(a.name || '').trim() || email.split('@')[0];
+
+  let teacher = db.prepare('SELECT * FROM teachers WHERE lower(email) = ?').get(email);
+  if (teacher) {
+    if (!teacher.signup_verified) db.prepare('UPDATE teachers SET signup_verified = 1, email_otp = NULL, email_otp_expires = NULL WHERE id = ?').run(teacher.id);
+  } else {
+    const trial = PLANS.trial;
+    let referralCode;
+    for (let i = 0; i < 5 && !referralCode; i++) {
+      const c = `${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'teacher'}${crypto.randomInt(1000, 9999)}`;
+      if (!db.prepare('SELECT id FROM teachers WHERE referral_code = ?').get(c)) referralCode = c;
+    }
+    const info = db
+      .prepare(
+        `INSERT INTO teachers
+         (name, email, phone, password_hash, plan, max_students, ai_limit_monthly, plan_expires_at, referral_code, signup_verified, signup_source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+      )
+      .run(
+        name,
+        email,
+        String(a.phone || '').trim(),
+        bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10), // unusable until they set their own
+        trial.id,
+        trial.max_students,
+        trial.ai_limit_monthly,
+        trialExpiryFromNow(),
+        referralCode,
+        String(a.source || 'admin-activated')
+      );
+    teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(info.lastInsertRowid);
+  }
+  tracking.markVerified(teacher.id, email);
+
+  // Set-password link, valid 7 days (they may not see the message right away).
+  const token = crypto.randomBytes(20).toString('hex');
+  db.prepare('UPDATE teachers SET password_reset_token = ?, password_reset_expires = ? WHERE id = ?').run(
+    token,
+    new Date(Date.now() + 7 * 864e5).toISOString(),
+    teacher.id
+  );
+  const base = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const link = `${base}/reset-password/${token}`;
+
+  let emailed = false;
+  if (mailer.isConfigured()) {
+    try {
+      await mailer.sendPlainEmail({
+        to: email,
+        subject: 'Your ClassCoach account is ready',
+        text: `Hi ${teacher.name},\n\nYou started signing up on ClassCoach but couldn't finish. We've set up your account with the free trial — no code needed.\n\nTap this link to choose your password and log in (valid for 7 days):\n${link}\n\nAfter that, log in any time at ${base}/login with ${email}.\n\nNeed help? WhatsApp us on +91 94434 24064.\n\n— Akbar, ClassCoach`
+      });
+      emailed = true;
+    } catch (err) {
+      console.error('Activation email failed:', err.message);
+    }
+  }
+
+  const waText = `Hi ${teacher.name}, this is Akbar from ClassCoach. I saw you couldn't finish signing up, so I've set up your account with the free trial. Tap here to choose your password and start: ${link}`;
+  back({ activated: teacher.name, activatedEmailed: emailed ? email : '', activatedPhone: teacher.phone || '', activatedWa: waText });
 });
 
 router.post('/admin/teachers/:id/verify-email', requireAdminSession, (req, res) => {

@@ -72,7 +72,15 @@
           </table>
         </div>
       </div>
-      <h3 style="font-size: 17px;">Incomplete signups (<%= tr.incomplete.length %>)</h3>
+      <h3 id="signups" style="font-size: 17px;">Incomplete signups (<%= tr.incomplete.length %>)</h3>
+      <% if (activateError) { %><div class="flash flash-error"><%= activateError %></div><% } %>
+      <% if (activated) { var aDigits = String(activatedPhone || '').replace(/\D/g, ''); if (aDigits.length === 10) aDigits = '91' + aDigits; %>
+        <div class="flash flash-ok">
+          <strong><%= activated %></strong>'s account is ready on the free trial<%= activatedEmailed ? ' — login link emailed to ' + activatedEmailed : ' (email could not be sent)' %>.
+          <% if (aDigits.length >= 10) { %> <a class="btn btn-primary" style="padding: 5px 10px; font-size: 12px; margin-left: 6px;" target="_blank" href="https://wa.me/<%= aDigits %>?text=<%= encodeURIComponent(activatedWa) %>">Send link on WhatsApp</a><% } %>
+          <% if (!activatedEmailed && aDigits.length < 10) { %><div style="word-break: break-all; font-size: 12px; margin-top: 6px;"><%= activatedWa %></div><% } %>
+        </div>
+      <% } %>
       <p style="font-size: 13px; color: var(--faint); margin: 0;">People who filled the signup form but never verified the OTP, or hit an error. Each one is also emailed to you about 15 minutes after they stop.</p>
       <div class="card" style="overflow-x: auto;">
         <table class="plain">
@@ -86,7 +94,8 @@
                 <td style="font-size: 13px;"><%= a.email %><br><%= a.phone %></td>
                 <td style="font-size: 13px;"><%= a.status === 'failed' ? 'Error: ' + a.error : 'Did not enter OTP' %></td>
                 <td style="font-size: 12px;"><%= a.source %></td>
-                <td><% if (digits.length >= 10) { %><a class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;" target="_blank" href="https://wa.me/<%= digits %>?text=<%= encodeURIComponent('Hi ' + (a.name || '') + ', this is Akbar from ClassCoach. I saw you started signing up but could not finish. Can I help you set it up? It is free for 1 month.') %>">WhatsApp</a><% } %></td>
+                <td style="white-space: nowrap;"><% if (a.email) { %><form method="post" action="/admin/signups/<%= a.id %>/activate" style="display: inline;" onsubmit="return confirm('Create <%= String(a.name || a.email).replace(/['\\]/g, '') %>\'s account on the free trial and send them a login link?');"><button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Activate</button></form><% } %>
+                  <% if (digits.length >= 10) { %><a class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;" target="_blank" href="https://wa.me/<%= digits %>?text=<%= encodeURIComponent('Hi ' + (a.name || '') + ', this is Akbar from ClassCoach. I saw you started signing up but could not finish. Can I help you set it up? It is free for 1 month.') %>">WhatsApp</a><% } %></td>
               </tr>
             <% }) %>
           </tbody>
