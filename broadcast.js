@@ -23,9 +23,10 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('./lib/db');
+const bulkMail = require('./lib/bulkMail');
 const { signUnsubscribeToken } = require('./lib/unsubscribe');
 
-const RESEND_API_KEY = process.env.RESEND_API_KEY || process.env.SMTP_PASS || '';
+const RESEND_API_KEY = process.env.BULK_RESEND_API_KEY || process.env.RESEND_API_KEY || process.env.SMTP_PASS || '';
 const FROM_ADDRESS = process.env.SMTP_FROM || process.env.RESEND_FROM || 'ClassCoach <onboarding@resend.dev>';
 const APP_URL = process.env.APP_URL || 'https://www.classcoach.in';
 const MAX_SENDS_PER_RUN = parseInt(process.env.MAX_SENDS_PER_RUN, 10) || 90;
@@ -143,22 +144,7 @@ async function sendOne(lead) {
   const unsubscribeUrl = `${APP_URL}/unsubscribe?email=${encodeURIComponent(lead.email)}&token=${signUnsubscribeToken(lead.email)}`;
   const text = emailBody(lead.name).replace('UNSUBSCRIBE_URL_PLACEHOLDER', unsubscribeUrl);
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM_ADDRESS, to: [lead.email], subject: SUBJECTS[CAMPAIGN], text })
-  });
-
-  if (!res.ok) {
-    let message = `HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      if (body && body.message) message = body.message;
-    } catch (e) {
-      // keep the generic message
-    }
-    throw new Error(message);
-  }
+  await bulkMail.send({ to: lead.email, subject: SUBJECTS[CAMPAIGN], text, from: FROM_ADDRESS });
 }
 
 async function sendPending() {
@@ -179,12 +165,20 @@ async function sendPending() {
   let failed = 0;
 
   for (const lead of pending) {
+    if (!bulkMail.canSend()) {
+      console.log('\nStopping: bulk email is paused for today (daily cap or Resend quota) so signup emails still go out.');
+      break;
+    }
     try {
       await sendOne(lead);
       db.prepare("UPDATE email_leads SET status = 'sent', sent_at = datetime('now') WHERE id = ?").run(lead.id);
       sent += 1;
       console.log(`  ✓ ${lead.email}`);
     } catch (err) {
+      if (err.code === 'BULK_PAUSED') {
+        console.log(`\nStopping: ${err.message}`);
+        break;
+      }
       db.prepare("UPDATE email_leads SET status = 'failed' WHERE id = ?").run(lead.id);
       failed += 1;
       console.log(`  ✗ ${lead.email} — ${err.message}`);

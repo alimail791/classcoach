@@ -5,6 +5,7 @@ const db = require('../lib/db');
 const { requireTeacher } = require('../lib/auth');
 const { PLANS, trialExpiryFromNow, trackEnabled } = require('../lib/plans');
 const mailer = require('../lib/mailer');
+const waOtp = require('../lib/waOtp');
 const { createInstitute } = require('../lib/institutes');
 const signupGuard = require('../lib/signupGuard');
 const tracking = require('../lib/tracking');
@@ -37,11 +38,19 @@ function msSinceOtpSent(t) {
   return OTP_TTL_MS - (new Date(t.email_otp_expires) - new Date());
 }
 
-function sendOtp(to, name, otp) {
+// The code goes out by email AND on WhatsApp (when we have their mobile), so
+// a full inbox, spam folder or Resend's daily quota never blocks a signup.
+function sendOtp(to, name, otp, phone) {
   if (mailer.isConfigured()) {
     mailer.sendOtpEmail({ to, name, otp }).catch((err) => console.error('OTP email failed to send:', err.message));
   } else {
     console.log(`[Signup OTP] Email not configured. Code for ${to}: ${otp}`);
+  }
+  if (phone && waOtp.enabled()) {
+    waOtp.sendWhatsAppOtp(phone, otp).then((r) => {
+      if (r.ok) console.log(`[Signup OTP] WhatsApp code sent (${r.via}) for ${to}`);
+      else console.error(`[Signup OTP] WhatsApp code failed for ${to}: ${r.error}`);
+    });
   }
 }
 
@@ -64,7 +73,7 @@ function resumeUnverifiedSignup(req, res, existing, { name, phone, password, exa
   req.session.teacherId = existing.id;
   if (msSinceOtpSent(existing) > RESEND_COOLDOWN_MS) {
     db.prepare('UPDATE teachers SET email_otp_expires = ? WHERE id = ?').run(new Date(Date.now() + OTP_TTL_MS).toISOString(), existing.id);
-    sendOtp(email, name.trim(), existing.email_otp);
+    sendOtp(email, name.trim(), existing.email_otp, phone.trim());
   }
   console.log(`[Signup] Repeat submit for unverified ${email} — kept the same code`);
   res.redirect('/verify-otp');
@@ -184,7 +193,7 @@ router.post('/signup', (req, res) => {
   req.session.sessionToken = signupToken;
   req.session.teacherId = info.lastInsertRowid;
 
-  sendOtp(email.toLowerCase().trim(), name.trim(), otp);
+  sendOtp(email.toLowerCase().trim(), name.trim(), otp, phone.trim());
 
   res.redirect('/verify-otp');
 });
@@ -221,6 +230,7 @@ function verifyView(teacher, extra) {
     email: teacher.email,
     pending,
     phone: teacher.phone || '',
+    waCodeSent: pending && waOtp.enabled() && waOtp.hasPhone(teacher.phone),
     waLink: pending && teacher.phone && process.env.WA_BOT_KEY ? `https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}` : '',
     ...extra
   };
@@ -291,7 +301,7 @@ router.post('/verify-otp/resend', (req, res) => {
   const otp = otpStillValid(teacher) ? teacher.email_otp : generateOtp();
   const otpExpires = new Date(Date.now() + OTP_TTL_MS).toISOString();
   db.prepare('UPDATE teachers SET email_otp = ?, email_otp_expires = ?, email_otp_attempts = 0 WHERE id = ?').run(otp, otpExpires, teacher.id);
-  sendOtp(teacher.email, teacher.name, otp);
+  sendOtp(teacher.email, teacher.name, otp, teacher.signup_verified ? '' : teacher.phone);
 
   res.redirect('/verify-otp?resent=1');
 });

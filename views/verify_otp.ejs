@@ -1,13 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head><%- include('partials/head', { title: 'Verify your email — ClassCoach' }) %></head>
+<head><%- include('partials/head', { title: 'Verify your account — ClassCoach' }) %></head>
 <body>
   <div class="auth-shell">
     <div class="auth-card">
-      <h1>Verify your email</h1>
+      <h1>Verify your account</h1>
+      <% if (typeof waCodeSent !== 'undefined' && waCodeSent) { %>
+      <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">
+        We sent a 6-digit code on <strong>WhatsApp to <%= phone %></strong> and by email to <strong><%= email %></strong>. Enter either one below.
+      </p>
+      <% } else { %>
       <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">
         We sent a 6-digit code to <strong><%= email %></strong>. Enter it below to confirm your account.
       </p>
+      <% } %>
       <p style="font-size: 13px; color: var(--faint); margin-top: -4px;">
         Not in your inbox? Check <strong>Spam</strong> and <strong>Promotions</strong>. It can take a minute. The subject starts with the code.
       </p>
