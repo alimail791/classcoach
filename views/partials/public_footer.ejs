@@ -89,12 +89,20 @@
     </div>
 
     <div class="ftr-more">
-      <span>More from our team:</span>
-      <a href="https://testmandi.in/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener">TestMandi: buy &amp; sell MCQ tests</a>
-      <a href="https://yneet.in/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener">YNeet: NEET preparation</a>
-      <a href="https://vasulbook.com/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener">VasulBook: collect fee dues</a>
-      <a href="https://www.flystudies.com/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener">FlyStudies: study abroad with AI</a>
-      <a href="https://enikah.vasulbook.com/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener">ENikah: verified Muslim matrimony</a>
+      <span>Our websites:</span>
+      <% [
+        ['https://www.yneet.in', 'YNeet: NEET preparation'],
+        ['https://raiseacademy.in', 'Raise Academy: coaching &amp; career guidance'],
+        ['https://testmandi.in', 'TestMandi: buy &amp; sell MCQ tests'],
+        ['https://vasulbook.com', 'VasulBook: collect fee dues'],
+        ['https://www.flystudies.com', 'FlyStudies: study abroad with AI'],
+        ['https://enikah.vasulbook.com', 'ENikah: verified Muslim matrimony'],
+        ['https://edeal.vasulbook.com', 'EDeal: local offers &amp; ads'],
+        ['https://emart.vasulbook.com', 'EMart: local grocery shops'],
+        ['https://senda.vasulbook.com', 'Senda: bulk WhatsApp, SMS &amp; email']
+      ].forEach(function (site) { %>
+      <a href="<%= site[0] %>/?utm_source=classcoach&amp;utm_medium=footer" target="_blank" rel="noopener"><%- site[1] %></a>
+      <% }) %>
     </div>
     <div class="ftr-bottom">
       <span>© <%= new Date().getFullYear() %> ClassCoach · A Raise Academy product · Made in India</span>
