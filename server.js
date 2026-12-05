@@ -313,6 +313,7 @@ require('./lib/emailDrip').startDrip();
 require('./lib/announcements').startAnnouncements(); // one-time product announcement emails to teachers
 require('./lib/blogRoundup').startBlogRoundup(); // weekly 'new on the blog' email to teachers
 require('./lib/yneetPromo').startYneetPromo(); // weekly (Thu 10am) 'YNeet for your students' email to teachers
+require('./lib/flystudiesPromo').startFlystudiesPromo(); // weekly (Tue 10am) FlyStudies study-abroad email to teachers
 require('./lib/instagramReels').startInstagramReelsJob(); // posts the daily promo Reel (needs IG_ACCESS_TOKEN)
 
 try { require('./lib/creditsMigration').migrateToCredits(); } catch (e) { console.error('Credits migration failed:', e.message); }
