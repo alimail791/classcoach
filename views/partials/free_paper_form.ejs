@@ -19,7 +19,12 @@
         <div class="field"><label>Exam name (optional)</label><input name="exam" maxlength="120" placeholder="Unit test" value="<%= form.exam || '' %>"></div>
       </div>
       <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-        <button type="submit" class="btn btn-primary" id="fp-go">Make my question paper</button>
+        <% if (typeof limitReached !== 'undefined' && limitReached) { %>
+          <%# Daily free papers used: pressing "Make" again only shows the same message, so the main button is the free account. %>
+          <a href="/signup?next=/papers&src=free-paper-limit" class="btn btn-primary" id="fp-go">Create free account &amp; make this paper →</a>
+        <% } else { %>
+          <button type="submit" class="btn btn-primary" id="fp-go">Make my question paper</button>
+        <% } %>
         <span style="font-size: 13px; color: var(--faint);">Free: up to <%= limits.mcq %> MCQs, <%= limits.short %> short, <%= limits.long %> long · <%= perDay %> papers a day</span>
       </div>
     </form>
