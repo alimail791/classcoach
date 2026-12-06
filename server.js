@@ -318,6 +318,7 @@ require('./lib/instagramReels').startInstagramReelsJob(); // posts the daily pro
 
 try { require('./lib/creditsMigration').migrateToCredits(); } catch (e) { console.error('Credits migration failed:', e.message); }
 try { require('./lib/blogImports').runBlogImports(); } catch (e) { console.error('Blog import failed:', e.message); }
+try { require('./lib/blogPostUpdates').runBlogPostUpdates(); } catch (e) { console.error('Blog post update failed:', e.message); }
 try { require('./lib/blogImports').addUsTutoringLinks(); } catch (e) { console.error('Blog link update failed:', e.message); }
 
 try { const n = seedBank(); if (n) console.log(`Loaded ${n} NEET bank questions`); } catch (e) { console.error('NEET bank load failed:', e.message); }
