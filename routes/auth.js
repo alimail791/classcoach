@@ -131,6 +131,15 @@ router.post('/signup', (req, res) => {
       : 'Please check your details and try again. Use your real name.', { record: blocked === 'ip-limit' });
   }
   if (!name || !email || !phone || !password) return again('All fields are required, including phone number.');
+  // Indian sign-ups: catch a mistyped number here (it gets the WhatsApp code), instead of a
+  // silent "no valid Indian mobile number" later. +91 / 0 / spaces are fine; other +country
+  // codes and US sign-ups are left as typed (they verify by email).
+  const phoneDigits = String(phone).replace(/\D/g, '');
+  const foreign = /^\s*(\+|00)/.test(phone) && !/^(00)?91/.test(phoneDigits);
+  const indianOk = waOtp.hasPhone(phone) && phoneDigits.length >= 10 && phoneDigits.length <= 14;
+  if (req.session.signupRegion !== 'us' && !foreign && !indianOk) {
+    return again('Enter a valid 10-digit mobile number (for example 98765 43210). Your sign-up code comes on WhatsApp.');
+  }
   if (accountType === 'institute' && !instituteName) return again('Enter your institute or coaching centre name.');
   const existing = db
     .prepare('SELECT id, signup_verified, has_purchased, institute_id, email_otp, email_otp_expires FROM teachers WHERE email = ?')
