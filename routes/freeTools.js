@@ -28,7 +28,7 @@ const TOOLS = [
     href: '/free-question-paper-generator',
     icon: '📝',
     name: 'Free AI question paper generator',
-    blurb: 'Type the class, subject and chapters. Get a printable question paper with an answer key in about a minute. English, Hindi, Tamil and 6 more languages.'
+    blurb: 'Type the class, subject and chapters. Get a printable question paper with an answer key in about a minute. English, Hindi, Tamil and 10 more languages.'
   },
   {
     href: '/free-omr-sheet-generator',
@@ -45,7 +45,7 @@ router.get('/free-tools', (req, res) => {
     indexable: true,
     canonicalUrl: `${SITE_ORIGIN}/free-tools`,
     title: 'Free Tools for Teachers & Tutors — Question Paper and OMR Sheet Generator | ClassCoach',
-    description: 'Free tools for Indian teachers and tutors, no login needed: an AI question paper generator with answer key in 9 languages, and a printable OMR answer sheet generator.'
+    description: 'Free tools for Indian teachers and tutors, no login needed: an AI question paper generator with answer key in 13 languages, and a printable OMR answer sheet generator.'
   });
 });
 
@@ -58,7 +58,7 @@ function paperForm(req, res, extra) {
     canonicalUrl: `${SITE_ORIGIN}/free-question-paper-generator`,
     title: 'Free AI Question Paper Generator with Answer Key (No Login) | ClassCoach',
     description:
-      'Make a printable question paper with answer key in about a minute. Free, no login. MCQ, short and long answer questions for any class and subject, in English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali or Gujarati.',
+      'Make a printable question paper with answer key in about a minute. Free, no login. MCQ, short and long answer questions for any class and subject, in English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Odia, Punjabi, Urdu or Assamese.',
     languages: F.LANGUAGES,
     limits: F.LIMITS,
     perDay: F.PER_VISITOR_PER_DAY,

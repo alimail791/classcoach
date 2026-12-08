@@ -39,7 +39,7 @@
         <div style="display: flex; gap: 6px;"><% [7, 30, 90].forEach(function (d) { %><a href="/admin?days=<%= d %>#traffic" class="btn <%= d === tr.days ? 'btn-dark' : 'btn-ghost' %>" style="padding: 6px 12px; font-size: 13px;"><%= d %> days</a><% }) %></div>
       </div>
       <div class="grid-4">
-        <div class="card stat-card"><span class="label">New visitors</span><span class="value"><%= tr.totals.visitors %></span><span class="sub">people, bots filtered out</span></div>
+        <div class="card stat-card"><span class="label">New visitors</span><span class="value"><%= tr.totals.visitors %></span><span class="sub">real browsers only · <%= tr.botsHidden || 0 %> bot/scanner hits hidden</span></div>
         <div class="card stat-card"><span class="label">Opened signup page</span><span class="value"><%= tr.totals.signupViews %></span><span class="sub"><%= pct(tr.totals.signupViews, tr.totals.visitors) %> of visitors</span></div>
         <div class="card stat-card"><span class="label">Started signup</span><span class="value"><%= tr.totals.started %></span><span class="sub"><%= pct(tr.totals.started, tr.totals.signupViews) %> of signup page views</span></div>
         <div class="card stat-card"><span class="label">Completed (OTP verified)</span><span class="value"><%= tr.totals.verified %></span><span class="sub"><%= tr.totals.started - tr.totals.verified %> incomplete · <%= tr.totals.paid %> paid</span></div>
@@ -58,8 +58,8 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
         <div class="card" style="overflow-x: auto;">
           <table class="plain">
-            <thead><tr><th>Day</th><th>Visitors</th><th>Signup page</th><th>Started</th><th>Completed</th></tr></thead>
-            <tbody><% tr.daily.forEach(function (d) { %><tr><td><%= d.day %></td><td><%= d.visitors %></td><td><%= d.signupViews %></td><td><%= d.started %></td><td><strong><%= d.verified %></strong></td></tr><% }) %></tbody>
+            <thead><tr><th>Day</th><th>Visitors</th><th>Signup page</th><th>Started</th><th>Completed</th><th>Bots hidden</th></tr></thead>
+            <tbody><% tr.daily.forEach(function (d) { %><tr><td><%= d.day %></td><td><%= d.visitors %></td><td><%= d.signupViews %></td><td><%= d.started %></td><td><strong><%= d.verified %></strong></td><td style="color: var(--faint);"><%= d.bots %></td></tr><% }) %></tbody>
           </table>
         </div>
         <div class="card" style="overflow-x: auto;">

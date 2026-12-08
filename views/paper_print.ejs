@@ -78,10 +78,10 @@
       <% sec.questions.forEach(function (q) { %>
         <div class="q">
           <span class="n"><%= q.n %>.</span>
-          <div class="body">
+          <div class="body" dir="auto">
             <%= q.text %>
             <% if (sec.type === 'mcq') { %>
-              <div class="opts"><% q.options.forEach(function (o, oi) { %><span class="<%= answerKey && oi === q.correct ? 'ans' : '' %>">(<%= String.fromCharCode(97 + oi) %>) <%= o %></span><% }) %></div>
+              <div class="opts" dir="auto"><% q.options.forEach(function (o, oi) { %><span class="<%= answerKey && oi === q.correct ? 'ans' : '' %>">(<%= String.fromCharCode(97 + oi) %>) <%= o %></span><% }) %></div>
             <% } else if (answerKey) { %>
               <div class="kp"><strong>Marking points:</strong> <%= q.answer || 'Teacher to add.' %></div>
             <% } %>

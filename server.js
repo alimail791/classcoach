@@ -81,6 +81,9 @@ app.set('views', path.join(__dirname, 'views'));
 // Blog posts can be large, so /admin/blog parses its own form body (2 MB limit) in routes/blog.js.
 const formParser = express.urlencoded({ extended: true });
 app.use((req, res, next) => (req.path.startsWith('/admin/blog') ? next() : formParser(req, res, next)));
+// Visitor tracking: a request that brings back the visitor cookie (e.g. the
+// page's CSS) marks that visitor as a real browser, not a bot (lib/tracking.js).
+app.use(require('./lib/tracking').confirmHuman);
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
