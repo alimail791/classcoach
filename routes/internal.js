@@ -129,7 +129,9 @@ router.get('/internal/wa/journey', requireBotKey, (req, res) => {
       students: t.students,
       classes: t.classes,
       planActive: isPlanActive(t),
-      hasPurchased: !!t.has_purchased
+      hasPurchased: !!t.has_purchased,
+      plan: t.plan,
+      planExpiresAt: t.plan_expires_at || null // free trial: 7 days (teacher) / 4 days (institute)
     }))
   });
 });

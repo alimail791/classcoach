@@ -23,7 +23,7 @@
     <h1 style="font-size: 40px; line-height: 1.15; color: var(--ink);"><%= page.h1 %></h1>
     <p style="font-size: 17px; line-height: 1.65; color: var(--muted); margin: 0;"><%= page.intro %></p>
     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-      <a href="<%= page.signup %>" class="btn btn-primary"><%= page.primary || 'Start your free 1-month trial' %></a>
+      <a href="<%= page.signup %>" class="btn btn-primary"><%= page.primary || 'Start your free 7-day trial' %></a>
       <% if (page.demo && demoLink) { %><a href="<%= demoLink %>" target="_blank" rel="noopener" class="btn btn-ghost">Book a free demo on WhatsApp</a><% } %>
       <% if (page.sample) { %><a href="<%= page.sample.href %>" target="_blank" style="font-size: 14px; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px;"><%= page.sample.label %> →</a>
       <% } else if (!page.demo) { %><a href="/#demo" style="font-size: 14px; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px;">Watch the 90-second demo →</a><% } %>
@@ -133,7 +133,7 @@
       <h2 style="font-size: 26px; color: #FBF6EE;"><%= page.ctaH2 || 'Start free. See it save you time.' %></h2>
       <p style="font-size: 15px; color: #C9BEA9; margin: 0;"><%= page.ctaP || 'Set up your first class and test in a few minutes — no card required.' %></p>
       <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
-        <a href="<%= page.signup %>" class="btn btn-primary"><%= page.primary || 'Start your free 1-month trial' %></a>
+        <a href="<%= page.signup %>" class="btn btn-primary"><%= page.primary || 'Start your free 7-day trial' %></a>
         <% if (page.demo && demoLink) { %><a href="<%= demoLink %>" target="_blank" rel="noopener" class="btn btn-ghost">Book a free demo on WhatsApp</a><% } %>
       </div>
     </div>

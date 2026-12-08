@@ -167,7 +167,7 @@ router.get('/question-paper-generator/:slug', (req, res, next) => {
       ? { q: `Which syllabus does it follow for Class ${page.cls} ${page.subject}?`, a: `You type the chapters, so it works for CBSE (NCERT), ICSE and state board syllabi alike. The questions are written in the style of board exam papers for Class ${page.cls}.` }
       : { q: `Will the questions really be in ${page.language}?`, a: `Yes. Choose ${page.language} and every question, option and answer is written in ${page.language} script. Formulas, numbers and standard terms are kept the way ${page.language}-medium textbooks write them.` },
     page.kind === 'class'
-      ? { q: `Can my Class ${page.cls} students take the ${page.subject} test online?`, a: `Yes, in ClassCoach. Students open the test on any phone, MCQs are marked the moment they submit, and you see which ${page.subject} chapters each student is weak in. It is free for 1 month.` }
+      ? { q: `Can my Class ${page.cls} students take the ${page.subject} test online?`, a: `Yes, in ClassCoach. Students open the test on any phone, MCQs are marked the moment they submit, and you see which ${page.subject} chapters each student is weak in. It is free for 7 days.` }
       : { q: `Can students take the ${page.language} test online?`, a: `Yes, in ClassCoach. Students open the test on any phone without an app, answers are marked instantly, and parents can get the result on WhatsApp.` }
   ];
   res.render('seo_paper', {

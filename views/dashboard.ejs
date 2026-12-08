@@ -20,7 +20,7 @@
       <% } %>
       <% if (!planActive) { %>
         <div class="flash flash-error">Your <%= planName %> plan expired <%= Math.abs(expiryDays) %> day<%= Math.abs(expiryDays) === 1 ? '' : 's' %> ago — no new students can be added and AI generation is paused until it's renewed. Everything else still works.</div>
-      <% } else if (expiryDays !== null && expiryDays <= 7) { %>
+      <% } else if (expiryDays !== null && expiryDays <= 7 && !['trial', 'inst_trial'].includes(teacher.plan)) { %>
         <div class="flash" style="background: #F5E6D3; border: 1px solid #D8A87C; color: var(--accent-deep);"><%= planName %> plan expires in <%= expiryDays %> day<%= expiryDays === 1 ? '' : 's' %>.</div>
       <% } %>
 

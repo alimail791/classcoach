@@ -311,6 +311,7 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 3000;
 startInactivityScheduler();
+require('./lib/trialReminders').startTrialReminderScheduler();
 require('./lib/incompleteSignups').startIncompleteSignupAlerts();
 require('./lib/emailDrip').startDrip();
 require('./lib/announcements').startAnnouncements(); // one-time product announcement emails to teachers

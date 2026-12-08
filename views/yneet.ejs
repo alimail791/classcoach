@@ -22,7 +22,7 @@
       <div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;">
         <span class="badge badge-warm" style="align-self:flex-start;">1 · Free</span>
         <h2 style="font-size:16px;margin:0;">Send your students free NEET practice</h2>
-        <p style="margin:0;font-size:14px;color:var(--muted);line-height:1.6;">Students get a 30-day free trial, then one free daily test for good. Share this link on your batch WhatsApp group.</p>
+        <p style="margin:0;font-size:14px;color:var(--muted);line-height:1.6;">Students get a 7-day free trial, then one free daily test for good. Share this link on your batch WhatsApp group.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="yn-link" value="<%= studentLink %>" readonly style="flex:1;min-width:220px;font-size:13px;">
           <button type="button" class="btn btn-ghost" onclick="var i=document.getElementById('yn-link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copied';">Copy</button>
@@ -33,7 +33,7 @@
       <div class="card" style="padding:22px;display:flex;flex-direction:column;gap:12px;">
         <span class="badge badge-warm" style="align-self:flex-start;">2 · For your batch</span>
         <h2 style="font-size:16px;margin:0;">Give your students full YNeet access</h2>
-        <p style="margin:0;font-size:14px;color:var(--muted);line-height:1.6;">Buy YNeet student logins for your whole batch from <strong>₹1,200 per student per year</strong>, or monthly. You add and swap your own students, and see their YNeet results in your institute panel. Start with a free 14-day pilot for 5 students.</p>
+        <p style="margin:0;font-size:14px;color:var(--muted);line-height:1.6;">Buy YNeet student logins for your whole batch from <strong>₹1,200 per student per year</strong>, or monthly. You add and swap your own students, and see their YNeet results in your institute panel. Start with a free 4-day pilot for 5 students.</p>
         <div><a class="btn btn-dark" target="_blank" rel="noopener" href="<%= packLink %>">See YNeet plans for my batch →</a></div>
       </div>
 
@@ -55,7 +55,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input id="yn-plink" value="<%= packLink %>" readonly style="flex:1;min-width:220px;font-size:13px;">
             <button type="button" class="btn btn-ghost" onclick="var i=document.getElementById('yn-plink');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copied';">Copy</button>
-            <a class="btn btn-primary" target="_blank" rel="noopener" href="https://wa.me/?text=<%= encodeURIComponent('Try YNeet for your NEET students — 70,000+ questions, chapter tests and a weekly All-India mock with rank lists. Free 14-day pilot: ' + packLink) %>">Share on WhatsApp</a>
+            <a class="btn btn-primary" target="_blank" rel="noopener" href="https://wa.me/?text=<%= encodeURIComponent('Try YNeet for your NEET students — 70,000+ questions, chapter tests and a weekly All-India mock with rank lists. Free 4-day pilot: ' + packLink) %>">Share on WhatsApp</a>
           </div>
           <div><a href="https://www.yneet.in/partner/login" target="_blank" rel="noopener" style="font-size:13px;">Open my YNeet partner dashboard (add UPI, see centres) →</a></div>
         <% } else if (partnerOn) { %>

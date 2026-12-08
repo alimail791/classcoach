@@ -95,7 +95,7 @@
                 <td style="font-size: 13px;"><%= a.status === 'failed' ? 'Error: ' + a.error : 'Did not enter OTP' %></td>
                 <td style="font-size: 12px;"><%= a.source %></td>
                 <td style="white-space: nowrap;"><% if (a.email) { %><form method="post" action="/admin/signups/<%= a.id %>/activate" style="display: inline;" onsubmit="return confirm('Create <%= String(a.name || a.email).replace(/['\\]/g, '') %>\'s account on the free trial and send them a login link?');"><button class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Activate</button></form><% } %>
-                  <% if (digits.length >= 10) { %><a class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;" target="_blank" href="https://wa.me/<%= digits %>?text=<%= encodeURIComponent('Hi ' + (a.name || '') + ', this is Akbar from ClassCoach. I saw you started signing up but could not finish. Can I help you set it up? It is free for 1 month.') %>">WhatsApp</a><% } %></td>
+                  <% if (digits.length >= 10) { %><a class="btn btn-ghost" style="padding: 5px 10px; font-size: 12px;" target="_blank" href="https://wa.me/<%= digits %>?text=<%= encodeURIComponent('Hi ' + (a.name || '') + ', this is Akbar from ClassCoach. I saw you started signing up but could not finish. Can I help you set it up? It is free for 7 days.') %>">WhatsApp</a><% } %></td>
               </tr>
             <% }) %>
           </tbody>

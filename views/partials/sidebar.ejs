@@ -49,3 +49,14 @@
   <a href="/live" class="<%= active === 'live' ? 'on' : '' %>"><span>⚡</span>Live quiz</a>
   <button type="button" onclick="document.body.classList.toggle('mob-menu-open')"><span>☰</span>More</button>
 </nav>
+
+<%# Free-trial countdown (7-day teacher trial, 4-day institute trial) on every teacher page. India calendar days, matching the "ends tomorrow" reminders. Not shown to institute teachers, who can't buy the plan. %>
+<% if (typeof teacher !== 'undefined' && teacher && ['trial', 'inst_trial'].includes(teacher.plan) && teacher.plan_expires_at && new Date(teacher.plan_expires_at) > new Date() && (!teacher.institute_id || teacher.institute_role === 'owner')) {
+     const istDay = (d) => new Date(new Date(d).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
+     const trialLeft = Math.round((Date.parse(istDay(teacher.plan_expires_at)) - Date.parse(istDay(Date.now()))) / 864e5);
+     const urgent = trialLeft <= 2; %>
+  <a href="<%= teacher.plan === 'inst_trial' ? '/institute' : '/upgrade' %>" class="cc-trialbar" style="position: fixed; right: 16px; bottom: 16px; z-index: 45; display: inline-flex; gap: 6px; align-items: center; padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.12); background: <%= urgent ? '#FDE8D8' : '#F5E6D3' %>; border: 1px solid <%= urgent ? '#E39B6B' : '#D8A87C' %>; color: var(--accent-deep);">
+    ⏳ Free trial: <%= trialLeft <= 0 ? 'last day today' : trialLeft === 1 ? 'ends tomorrow' : trialLeft + ' days left' %> · <u>See plans</u>
+  </a>
+  <style>@media (max-width: 900px) { .cc-trialbar { right: 50% !important; transform: translateX(50%); bottom: calc(70px + env(safe-area-inset-bottom)) !important; white-space: nowrap; } }</style>
+<% } %>

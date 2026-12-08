@@ -7,7 +7,7 @@
       <h1>Create your account</h1>
       <% if (refCode) { %><div class="flash flash-ok">Referred by a friend — you're both in line for a reward once you sign up and pick a plan.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
-      <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">Free for 1 month. No card needed. Takes under a minute.</p>
+      <p style="font-size: 14px; color: var(--faint); margin-top: -8px;">Free for 7 days. No card needed. Takes under a minute.</p>
       <%- include('partials/google_button', { dividerText: 'or sign up with email' }) %>
       <% var f = typeof form !== 'undefined' && form ? form : {}; var us = typeof region !== 'undefined' && region === 'us'; %>
       <form method="POST" action="/signup" id="signup-form" style="display: flex; flex-direction: column; gap: 16px;">
@@ -23,7 +23,7 @@
         </div>
         <div class="field" id="inst-fields" <%= at === 'institute' ? '' : 'hidden' %>>
           <label>Institute name</label><input name="institute_name" value="<%= typeof instituteName !== 'undefined' ? instituteName : '' %>" placeholder="<%= us ? 'e.g. Bright Minds Tutoring' : 'e.g. Raise Academy' %>">
-          <span style="font-size: 12px; color: var(--muted);">14-day free trial: you plus 2 teachers and 20 students<%= us ? '' : ', with the NEET/JEE question bank' %>. You add your teachers' logins after signing up.</span>
+          <span style="font-size: 12px; color: var(--muted);">4-day free trial: you plus 2 teachers and 20 students<%= us ? '' : ', with the NEET/JEE question bank' %>. You add your teachers' logins after signing up.</span>
         </div>
         <% if (neetJeeEnabled && !us) { %>
         <div class="field" id="track-field" <%= at === 'institute' ? 'hidden' : '' %>><label>I teach</label>
