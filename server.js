@@ -137,7 +137,7 @@ app.get('/', (req, res) => {
     indexable: true,
     canonicalUrl,
     description:
-      'Make tests and question papers from any chapter in 1 minute, auto-grade answers, see each student\'s weak chapters and send parents results on WhatsApp. Free for 1 month.'
+      'Make tests and question papers from any chapter in 1 minute, auto-grade answers, see each student\'s weak chapters and send parents results on WhatsApp. Free for 7 days.'
   });
 });
 
