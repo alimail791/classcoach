@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="<%= ({ Hindi: 'hi', Marathi: 'mr', Tamil: 'ta', Telugu: 'te', Kannada: 'kn', Malayalam: 'ml', Bengali: 'bn', Assamese: 'as', Gujarati: 'gu', Odia: 'or', Punjabi: 'pa', Urdu: 'ur' })[item.medium] || 'en' %>">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <%- include('partials/library_top') %>
+  <% var h = item.content.header; var secs = item.content.sections; var n = 0; var total = secs.reduce(function (a, s) { return a + s.marks * s.questions.length; }, 0); %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <span class="pill no-print">Free · Answer key included<%= item.source === 'teacher' ? ' · Shared by a teacher' : '' %></span>
+      <h1><%= d.h1 %></h1>
+      <p class="no-print" style="font-size: 15px; line-height: 1.65; color: var(--muted); margin: 0;">
+        A <%= total %>-mark chapter test on <strong><%= d.chLabel %></strong> for Class <%= item.cls %> <%= d.subj.name %><%= item.medium !== 'English' ? ', written in ' + item.medium : '' %>:
+        <%= secs.map(function (s) { return s.questions.length + ' ' + s.title.toLowerCase(); }).join(', ') %>.
+        Print it for a class test or homework, or give it as an online test. The answer key with marking points is below the paper.
+      </p>
+    </div>
+
+    <div class="bar">
+      <button type="button" class="btn btn-primary" onclick="document.body.classList.remove('with-key'); window.print();">Print question paper</button>
+      <button type="button" class="btn btn-ghost" onclick="document.body.classList.add('with-key'); window.print();">Print with answers</button>
+      <a href="/question-papers/use/<%= item.id %>" rel="nofollow" class="btn btn-ghost">Edit &amp; use in ClassCoach</a>
+    </div>
+
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 6px;">
+      <div style="text-align: center; border-bottom: 2px solid var(--ink); padding-bottom: 8px;">
+        <div style="font-weight: 700; font-size: 17px;"><%= h.exam || 'Chapter test' %>: <%= d.chLabel %></div>
+        <div style="font-size: 14px;">Class <%= item.cls %> · <%= d.subj.name %></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 4px 0; border-bottom: 1px solid var(--line);">
+        <span>Time: <%= h.duration >= 60 ? (h.duration / 60) + ' hour' + (h.duration === 60 ? '' : 's') : h.duration + ' minutes' %></span><span>Max. marks: <%= total %></span>
+      </div>
+      <% secs.forEach(function (sec) { %>
+        <h2 style="font-size: 16px; text-align: center; margin-top: 12px;">Section <%= sec.key %>: <%= sec.title %> <span style="font-weight: 400; font-size: 13px;">(<%= sec.questions.length %> × <%= sec.marks %> = <%= sec.questions.length * sec.marks %> marks)</span></h2>
+        <% sec.questions.forEach(function (q) { n++; %>
+          <div class="q">
+            <span class="n"><%= n %>.</span>
+            <div class="b" dir="auto">
+              <%= q.text %>
+              <% if (sec.type === 'mcq') { %>
+                <div class="opts"><% q.options.forEach(function (o, oi) { %><span>(<%= 'abcd'[oi] %>) <%= o %></span><% }) %></div>
+              <% } %>
+            </div>
+            <span class="mk">[<%= sec.marks %>]</span>
+          </div>
+        <% }) %>
+      <% }) %>
+    </div>
+
+    <details class="card answers" style="padding: 22px;" open>
+      <summary>Answer key and marking scheme</summary>
+      <% var k = 0; %>
+      <% secs.forEach(function (sec) { %>
+        <h2 style="font-size: 16px; margin-top: 14px;">Section <%= sec.key %></h2>
+        <% if (sec.type === 'mcq') { %>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; font-size: 14px; margin-top: 6px;" dir="auto">
+            <% sec.questions.forEach(function (q) { k++; %><span><strong><%= k %>.</strong> (<%= 'abcd'[q.correct] %>) <%= q.options[q.correct] %></span><% }) %>
+          </div>
+        <% } else { %>
+          <% sec.questions.forEach(function (q) { k++; %>
+            <div class="key" dir="auto"><strong><%= k %>.</strong> <%= q.answer || 'Answer as per the textbook.' %></div>
+          <% }) %>
+        <% } %>
+      <% }) %>
+    </details>
+
+    <div class="card cta">
+      <p><strong>Give this paper as an online test.</strong> In ClassCoach your students take it on their phones, MCQs are marked instantly, and you see which topics each student is weak in. Free for 7 days.</p>
+      <a href="/question-papers/use/<%= item.id %>" rel="nofollow" class="btn btn-primary">Use this paper free</a>
+    </div>
+
+    <%- include('partials/library_more') %>
+  </div>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

@@ -80,7 +80,7 @@ function resumeUnverifiedSignup(req, res, existing, { name, phone, password, exa
 }
 
 // Pages a landing page may send a new teacher to after signup (?next=/career).
-const AFTER_SIGNUP = ['/career', '/papers', '/campus'];
+const AFTER_SIGNUP = ['/career', '/papers', '/campus', '/question-papers/claim'];
 // Pages a landing page may send a returning teacher to after login (?next=/campus).
 const AFTER_LOGIN = ['/campus'];
 

@@ -40,10 +40,11 @@
 <% var freeP = typeof free !== 'undefined' && free; %>
 <% if (freeP) { %>
 <div class="bar" style="flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #FFF4E8; border: 1px solid #D8A87C; border-radius: 10px; padding: 12px 14px;">
-  <span style="font-size: 14px;"><strong>Your free paper is ready.</strong> <a href="/signup?src=free-paper-result" style="font-weight: 700; color: #B4501C;">Sign up free</a> to edit it, print 4 shuffled sets and grade by OMR.</span>
+  <span style="font-size: 14px;"><% if (free.shared) { %><strong>Thank you for sharing!</strong> After a quick check it goes into the <a href="/question-papers" style="color: #B4501C;">free question paper library</a>. <% } %><strong>Your free paper is ready.</strong> <a href="/signup?src=free-paper-result" style="font-weight: 700; color: #B4501C;">Sign up free</a> to edit it, print 4 shuffled sets and grade by OMR.</span>
   <span style="display: flex; gap: 8px; flex-wrap: wrap;">
     <a href="/free-question-paper-generator/p/<%= free.token %><%= free.answerKey ? '' : '?key=1' %>"><button type="button"><%= free.answerKey ? 'Show question paper' : 'Show answer key' %></button></a>
     <a href="/free-question-paper-generator"><button type="button">Make another</button></a>
+    <% if (free.shared) { %><button type="button" disabled title="Thank you!">✓ Shared with the free library</button><% } else { %><form method="post" action="/question-papers/submit/<%= free.token %>" style="display: inline;"><button type="submit" title="After a quick check, other teachers can use it from the free question paper library. Your school name is removed.">Share with other teachers</button></form><% } %>
     <button onclick="window.print()">Print / Save as PDF</button>
   </span>
 </div>

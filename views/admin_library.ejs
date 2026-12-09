@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-direction: column;">
+  <div class="topbar">
+    <div class="crumbs">
+      <a href="/admin" style="font-family: 'Newsreader', serif; font-size: 18px; color: var(--ink); text-decoration: none;">ClassCoach Admin</a>
+      <span style="color: var(--faint);">/ Question paper library</span>
+    </div>
+    <a href="/question-papers" class="btn btn-ghost" target="_blank" rel="noopener">View library ↗</a>
+  </div>
+  <div class="content" style="max-width: 1100px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 18px;">
+    <% if (notice) { %><div class="flash flash-ok"><%= notice %></div><% } %>
+    <% if (error) { %><div class="flash flash-err" style="background:#FDECEC;border:1px solid #E5A3A3;padding:10px 14px;border-radius:8px;"><%= error %></div><% } %>
+
+    <% var by = stats.by; var cnt = function (s) { return (by[s] && by[s].total) || 0; }; %>
+    <div class="card" style="padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 22px; font-size: 14px;">
+      <span><strong style="font-size: 20px;"><%= cnt('published') %></strong> live</span>
+      <span><strong style="font-size: 20px;"><%= cnt('approved') %></strong> approved, waiting to go live</span>
+      <span><strong style="font-size: 20px;"><%= cnt('draft') %></strong> drafts to check</span>
+      <span><strong style="font-size: 20px;"><%= cnt('submitted') %></strong> teacher papers</span>
+      <span><strong style="font-size: 20px;"><%= cnt('queued') + cnt('generating') %></strong> being written<%= settings.generation_paused ? ' (paused)' : '' %></span>
+      <span><strong style="font-size: 20px;"><%= cnt('failed') %></strong> failed</span>
+      <span><strong style="font-size: 20px;"><%= stats.views %></strong> page views</span>
+      <span style="color: var(--muted);">Today: <%= stats.publishedToday %> published, <%= stats.generatedToday %> AI calls in 24 h</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px;">
+      <form method="post" action="/admin/library/queue" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+        <strong>1. Write new pages with AI</strong>
+        <span style="font-size: 13px; color: var(--muted);">Adds every missing chapter for your choice. Already-made pages are skipped. MCQs and worksheets are English only. Cost on Haiku is roughly ₹1–2 per page.</span>
+        <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px;">
+          <label><input type="checkbox" name="kinds" value="paper" checked> Question papers</label>
+          <label><input type="checkbox" name="kinds" value="mcq"> MCQ banks</label>
+          <label><input type="checkbox" name="kinds" value="worksheet"> Worksheets</label>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; font-size: 14px;">Classes:
+          <% classes.forEach(function (c) { %><label><input type="checkbox" name="classes" value="<%= c %>" <%= c === 10 ? 'checked' : '' %>> <%= c %></label><% }) %>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; font-size: 14px;">Subjects (none ticked = all):
+          <% Object.keys(subjects).forEach(function (s) { %><label><input type="checkbox" name="subjects" value="<%= s %>"> <%= subjects[s].name %></label><% }) %>
+        </div>
+        <label style="font-size: 14px;">Medium <select name="medium" style="padding: 6px;"><option>English</option><% mediums.forEach(function (m) { %><option><%= m %></option><% }) %></select></label>
+        <button class="btn btn-primary" style="align-self: flex-start;">Queue pages</button>
+      </form>
+
+      <form method="post" action="/admin/library/settings" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+        <strong>2. Speed</strong>
+        <label style="font-size: 14px;">Publish at most <input name="publish_per_day" type="number" min="0" max="500" value="<%= settings.publish_per_day %>" style="width: 80px; padding: 6px;"> approved pages a day</label>
+        <span style="font-size: 13px; color: var(--muted);">A steady 30–50 a day looks natural to Google. Board classes and English papers go first.</span>
+        <label style="font-size: 14px;">AI calls at most <input name="generate_per_day" type="number" min="0" max="3000" value="<%= settings.generate_per_day %>" style="width: 80px; padding: 6px;"> a day (cost cap)</label>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-primary">Save</button>
+          <button class="btn btn-ghost" name="toggle_pause" value="1"><%= settings.generation_paused ? 'Resume AI writing' : 'Pause AI writing' %></button>
+        </div>
+      </form>
+    </div>
+
+    <form method="get" action="/admin/library" class="card" style="padding: 14px 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 14px;">
+      <strong>3. Check and approve</strong>
+      <select name="status" style="padding: 6px;"><% ['draft', 'submitted', 'approved', 'published', 'queued', 'failed', 'rejected', 'all'].forEach(function (s) { %><option <%= f.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+      <select name="kind" style="padding: 6px;"><option value="">all types</option><% ['paper', 'mcq', 'worksheet'].forEach(function (k) { %><option <%= f.kind === k ? 'selected' : '' %>><%= k %></option><% }) %></select>
+      <select name="cls" style="padding: 6px;"><option value="">all classes</option><% classes.forEach(function (c) { %><option value="<%= c %>" <%= f.cls === c ? 'selected' : '' %>>Class <%= c %></option><% }) %></select>
+      <select name="subject" style="padding: 6px;"><option value="">all subjects</option><% Object.keys(subjects).forEach(function (s) { %><option value="<%= s %>" <%= f.subject === s ? 'selected' : '' %>><%= subjects[s].name %></option><% }) %></select>
+      <select name="medium" style="padding: 6px;"><option value="">all mediums</option><option <%= f.medium === 'English' ? 'selected' : '' %>>English</option><% mediums.forEach(function (m) { %><option <%= f.medium === m ? 'selected' : '' %>><%= m %></option><% }) %></select>
+      <button class="btn btn-ghost">Show</button>
+    </form>
+
+    <% var backUrl = '/admin/library?' + new URLSearchParams(Object.fromEntries(Object.entries(f).filter(function (e) { return e[1] !== ''; }))).toString(); %>
+    <% if (f.status === 'submitted') { %>
+      <div class="card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 14px; color: var(--muted);">Papers teachers chose to share from the free generator. Open one, and if it is good, pick its chapter and approve. It goes live as an extra "set" on that chapter page.</span>
+        <% if (!items.length) { %><p>None waiting.</p><% } %>
+        <% items.forEach(function (i) { %>
+          <form method="post" action="/admin/library/<%= i.id %>/attach" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px;">
+            <input type="hidden" name="back" value="<%= backUrl %>">
+            <a href="/admin/library/<%= i.id %>" target="_blank" style="flex: 1; min-width: 240px;">#<%= i.id %> <%= i.label %> <span style="color: var(--faint);">(<%= i.meta.language || 'English' %>)</span></a>
+            <select name="chapter" style="padding: 6px; max-width: 360px;">
+              <option value="">Pick chapter…</option>
+              <% syllabus.filter(function (c) { return !i.cls || c.cls === i.cls; }).forEach(function (c) { c.subjects.forEach(function (s) { %>
+                <optgroup label="Class <%= c.cls %> <%= s.name %>"><% s.chapters.forEach(function (ch) { %><option value="<%= c.cls %>|<%= s.key %>|<%= ch.slug %>"><%= ch.no ? ch.no + '. ' : '' %><%= ch.name %></option><% }) %></optgroup>
+              <% }) }) %>
+            </select>
+            <select name="medium" style="padding: 6px;"><option <%= i.medium === 'English' ? 'selected' : '' %>>English</option><% mediums.forEach(function (m) { %><option <%= i.medium === m ? 'selected' : '' %>><%= m %></option><% }) %></select>
+            <button class="btn btn-primary">Approve</button>
+            <button class="btn btn-ghost" formaction="/admin/library/action" name="action" value="reject" onclick="this.form.insertAdjacentHTML('beforeend','<input type=hidden name=ids value=<%= i.id %>>')">Reject</button>
+          </form>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <form method="post" action="/admin/library/action" class="card" style="padding: 12px 20px;">
+        <input type="hidden" name="back" value="<%= backUrl %>">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 6px 0 10px; border-bottom: 1px solid var(--line);">
+          <label style="font-size: 14px;"><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(function (c) { c.checked = event.target.checked; })"> All <%= items.length %> shown</label>
+          <button class="btn btn-primary" name="action" value="approve">Approve</button>
+          <button class="btn btn-ghost" name="action" value="publish_now">Approve &amp; publish now</button>
+          <button class="btn btn-ghost" name="action" value="regenerate">Write again</button>
+          <button class="btn btn-ghost" name="action" value="unpublish">Take offline</button>
+          <button class="btn btn-ghost" name="action" value="reject">Reject</button>
+        </div>
+        <span style="display: block; font-size: 13px; color: var(--muted); padding: 8px 0;">Open a few drafts and skim them before approving a batch. Every draft has already passed automatic checks (question counts, 4 different options, no repeats, right script for the medium).</span>
+        <% if (!items.length) { %><p style="font-size: 14px;">Nothing here.</p><% } %>
+        <% items.forEach(function (i) { %>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px;">
+            <input type="checkbox" class="pick" name="ids" value="<%= i.id %>">
+            <a href="<%= i.status === 'published' ? i.path : '/admin/library/' + i.id %>" target="_blank" style="flex: 1;"><%= i.label %></a>
+            <span style="color: var(--faint); white-space: nowrap;"><%= i.status %><%= i.source === 'teacher' ? ' · teacher' : '' %><%= i.views ? ' · ' + i.views + ' views' : '' %></span>
+            <% if (i.error) { %><span style="color: #B42318; font-size: 12px; max-width: 280px;"><%= i.error %></span><% } %>
+          </div>
+        <% }) %>
+      </form>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

@@ -211,6 +211,7 @@ function publicUrls() {
     { loc: `${base}/us-tutoring`, freq: 'monthly', pri: '0.8' },
     { loc: `${base}/blog`, freq: 'weekly', pri: '0.7' },
     ...require('./lib/directory').sitemapUrls(),
+    ...require('./lib/library').sitemapUrls(base),
     { loc: `${base}/privacy`, freq: 'yearly', pri: '0.3' },
     { loc: `${base}/terms`, freq: 'yearly', pri: '0.3' },
     { loc: `${base}/refund-policy`, freq: 'yearly', pri: '0.3' },
@@ -242,6 +243,13 @@ function publishScheduledPosts() {
   }
 }
 setTimeout(publishScheduledPosts, 20 * 1000).unref();
+// Question paper library: AI writes queued pages in the background and a few
+// approved pages go live each day (lib/library.js). Tell search engines when they do.
+{
+  const library = require('./lib/library');
+  library.setOnPublish(() => indexNow.ping(publicUrls().map((u) => u.loc), SITE_ORIGIN));
+  library.start();
+}
 setInterval(publishScheduledPosts, 5 * 60 * 1000).unref();
 
 // One-click unsubscribe (List-Unsubscribe-Post): mail apps POST to the same
@@ -304,6 +312,7 @@ app.use('/', campusOverviewRoutes); // CampusOne principal view (/campus/overvie
 app.use('/', campusRoutes); // CampusOne: campus career readiness (/campus, student pages /cx)
 app.use('/', campusHiringRoutes); // CampusOne: companies, Hire from us (/hire), placements, job coach
 app.use('/', require('./routes/freeTools'));
+app.use('/', require('./routes/library')); // free chapter-wise question papers, MCQs, worksheets (/question-papers)
 
 app.use((req, res) => {
   res.status(404).send('Page not found. <a href="/">Go home</a>');

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <%- include('partials/library_top') %>
+  <% var qs = item.content.questions; %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <span class="pill no-print">Free · Answers with explanations</span>
+      <h1><%= d.h1 %></h1>
+      <p class="no-print" style="font-size: 15px; line-height: 1.65; color: var(--muted); margin: 0;">
+        <%= qs.length %> multiple choice questions on <strong><%= d.chLabel %></strong> (Class <%= item.cls %> <%= d.subj.name %>), from easy recall to harder application questions.
+        Try each one, then open the answer to see the correct option and why it is right.
+      </p>
+    </div>
+    <div class="bar">
+      <button type="button" class="btn btn-ghost" onclick="document.body.classList.remove('with-key'); window.print();">Print MCQs</button>
+      <button type="button" class="btn btn-ghost" onclick="document.body.classList.add('with-key'); window.print();">Print with answers</button>
+    </div>
+    <div class="card" style="padding: 18px 22px;">
+      <% qs.forEach(function (q, i) { %>
+        <div class="q">
+          <span class="n"><%= i + 1 %>.</span>
+          <div class="b">
+            <%= q.text %>
+            <div class="opts"><% q.options.forEach(function (o, oi) { %><span class="<%= oi === q.correct ? 'ok-print' : '' %>">(<%= 'abcd'[oi] %>) <%= o %></span><% }) %></div>
+            <details class="answers" style="margin-top: 6px;">
+              <summary style="font-size: 14px;">Show answer</summary>
+              <div class="key"><span class="ok">Answer: (<%= 'abcd'[q.correct] %>) <%= q.options[q.correct] %></span><% if (q.explanation) { %><br><%= q.explanation %><% } %></div>
+            </details>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <div class="card cta">
+      <p><strong>Teachers: give these MCQs as an online test.</strong> Students answer on their phones, ClassCoach marks them instantly and shows you each student's weak topics. Parents can get the result on WhatsApp.</p>
+      <a href="/signup?src=library-mcq" class="btn btn-primary">Try ClassCoach free</a>
+    </div>
+    <%- include('partials/library_more') %>
+  </div>
+  <script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'Quiz', name: d.h1, about: { '@type': 'Thing', name: d.ch.name }, educationalLevel: 'Class ' + item.cls, hasPart: qs.slice(0, 20).map(function (q) { return { '@type': 'Question', eduQuestionType: 'Multiple choice', text: q.text, acceptedAnswer: { '@type': 'Answer', text: q.options[q.correct] } }; }) }).replace(/</g, '\\u003c') %></script>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

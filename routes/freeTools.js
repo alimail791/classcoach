@@ -19,6 +19,12 @@ const str = (v, n) => String(v || '').trim().slice(0, n);
 
 const TOOLS = [
   {
+    href: '/question-papers',
+    icon: '📚',
+    name: 'Ready-made chapter-wise question papers',
+    blurb: 'Question papers, MCQs and worksheets with answers for every chapter of Class 6 to 12. Print them or give them as online tests.'
+  },
+  {
     href: '/free-tools/widgets',
     icon: '🧩',
     name: 'Free question-of-the-day widget',
@@ -69,7 +75,16 @@ function paperForm(req, res, extra) {
   });
 }
 
-router.get('/free-question-paper-generator', (req, res) => paperForm(req, res));
+// Library pages link here with the class, subject and chapter filled in.
+router.get('/free-question-paper-generator', (req, res) => {
+  const q = req.query || {};
+  const form = {};
+  if (q.className) form.className = str(q.className, 40);
+  if (q.subject) form.subject = str(q.subject, 60);
+  if (q.topics) form.topics = str(q.topics, 600);
+  if (F.LANGUAGES.includes(q.language)) form.language = q.language;
+  paperForm(req, res, { form });
+});
 
 router.post('/free-question-paper-generator', async (req, res) => {
   const b = req.body || {};
@@ -105,6 +120,9 @@ router.post('/free-question-paper-generator', async (req, res) => {
     className: form.className,
     subject: form.subject,
     duration: form.duration,
+    // Kept so a paper the teacher shares with the library can be filed under the right chapter and medium.
+    topics: form.topics,
+    language: form.language,
     instructions: 'All questions are compulsory.\nRead each question carefully before answering.'
   };
   let ai;
@@ -148,7 +166,7 @@ router.get('/free-question-paper-generator/p/:token', (req, res) => {
     view: P.setView(paper, 0),
     showSet: false,
     answerKey,
-    free: { token: req.params.token, answerKey }
+    free: { token: req.params.token, answerKey, shared: req.query.shared === '1' }
   });
 });
 

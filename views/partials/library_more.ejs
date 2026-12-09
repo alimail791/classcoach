@@ -1,0 +1,24 @@
+<%# Links shared by every chapter page: the other items of this chapter, other mediums, next/previous chapter. %>
+<% var here = item.path; %>
+<% var more = []; %>
+<% siblings.papers.forEach(function (p, i) { if (p.path !== here) more.push({ label: i === 0 ? 'Question paper' : 'Question paper set ' + p.variant, href: p.path }); }); %>
+<% if (siblings.mcq && siblings.mcq.path !== here) more.push({ label: 'MCQs with answers', href: siblings.mcq.path }); %>
+<% if (siblings.worksheet && siblings.worksheet.path !== here) more.push({ label: 'Worksheet', href: siblings.worksheet.path }); %>
+<% if (englishHref) more.push({ label: 'English medium paper', href: englishHref }); %>
+<% siblings.mediums.forEach(function (m) { if (m.path !== here) more.push({ label: m.medium + ' medium paper', href: m.path }); }); %>
+<% if (more.length) { %>
+<div class="no-print" style="display: flex; flex-direction: column; gap: 10px;">
+  <h2>More for <%= d.chLabel %></h2>
+  <div class="chips"><% more.forEach(function (m) { %><a href="<%= m.href %>"><%= m.label %></a><% }) %></div>
+</div>
+<% } %>
+<div class="no-print" style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px;">
+  <span><% if (prev) { %><a href="<%= prev.href %>" style="color: var(--accent-deep);">← <%= prev.label %></a><% } %></span>
+  <a href="<%= subjectHref %>" style="color: var(--muted);">All Class <%= item.cls %> <%= d.subj.name %> chapters</a>
+  <span><% if (next) { %><a href="<%= next.href %>" style="color: var(--accent-deep);"><%= next.label %> →</a><% } %></span>
+</div>
+<div class="card cta no-print">
+  <p><strong>Need a different paper for this chapter?</strong> The free AI generator writes a new one with an answer key in about a minute, in English or 12 Indian languages.</p>
+  <a href="<%= generator %>" class="btn btn-ghost">Make a new paper</a>
+</div>
+<script type="application/ld+json"><%- crumbsLdJson %></script>

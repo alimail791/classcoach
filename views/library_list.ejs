@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <%- include('partials/library_top') %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span class="pill">Free · Answers included</span>
+      <h1><%= h1 %></h1>
+      <p style="font-size: 16px; line-height: 1.65; color: var(--muted); margin: 0;"><%= intro %></p>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;">
+      <% rows.forEach(function (r) { %>
+        <a href="<%= r.href %>" class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink);">
+          <strong style="font-size: 17px;"><%= r.label %></strong>
+          <span style="font-size: 13px; color: var(--muted);"><%= r.n ? r.n + ' ready-made page' + (r.n === 1 ? '' : 's') : 'Coming soon' %><%= r.chapters ? ' · ' + r.chapters + ' chapters' : '' %></span>
+        </a>
+      <% }) %>
+    </div>
+    <div class="card cta">
+      <p><strong>Need a paper right now?</strong> The free AI question paper generator writes one for any chapter<%= medium !== 'English' ? ' in ' + medium : '' %>, with an answer key, in about a minute.</p>
+      <a href="<%= generator %>" class="btn btn-primary">Make a free paper</a>
+    </div>
+  </div>
+  <script type="application/ld+json"><%- crumbsLdJson %></script>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

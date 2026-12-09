@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <%- include('partials/library_top') %>
+  <% var w = item.content; var n = 0; var order = w.matchOrder || w.match.map(function (_, i) { return i; }); %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <span class="pill no-print">Free printable · Answers included</span>
+      <h1><%= d.h1 %></h1>
+      <p class="no-print" style="font-size: 15px; line-height: 1.65; color: var(--muted); margin: 0;">
+        A one-period worksheet on <strong><%= d.chLabel %></strong> for Class <%= item.cls %> <%= d.subj.name %>: fill in the blanks, true or false, match the following, one-word answers and short answers. Print it for classwork or homework. Answers are at the end.
+      </p>
+    </div>
+    <div class="bar">
+      <button type="button" class="btn btn-primary" onclick="document.body.classList.remove('with-key'); window.print();">Print worksheet</button>
+      <button type="button" class="btn btn-ghost" onclick="document.body.classList.add('with-key'); window.print();">Print with answers</button>
+    </div>
+    <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 4px;">
+      <div style="display: flex; gap: 24px; font-size: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line);"><span style="flex: 1;">Name: ____________________</span><span>Class: ______</span><span>Date: ________</span></div>
+
+      <h2 style="font-size: 16px; margin-top: 12px;">A. Fill in the blanks</h2>
+      <% w.fill.forEach(function (x) { n++; %><div class="q"><span class="n"><%= n %>.</span><div class="b"><%= x.q %></div></div><% }) %>
+
+      <h2 style="font-size: 16px; margin-top: 12px;">B. Write True or False</h2>
+      <% w.tf.forEach(function (x) { n++; %><div class="q"><span class="n"><%= n %>.</span><div class="b"><%= x.q %></div><span class="mk">_______</span></div><% }) %>
+
+      <h2 style="font-size: 16px; margin-top: 12px;">C. Match the following</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; font-size: 15px; padding: 6px 0;">
+        <strong>Column A</strong><strong>Column B</strong>
+        <% w.match.forEach(function (x, i) { %><span><%= i + 1 %>. <%= x.left %></span><span>(<%= 'abcdefgh'[i] %>) <%= w.match[order[i]].right %></span><% }) %>
+      </div>
+
+      <h2 style="font-size: 16px; margin-top: 12px;">D. Answer in one word or one line</h2>
+      <% w.oneword.forEach(function (x) { n++; %><div class="q"><span class="n"><%= n %>.</span><div class="b"><%= x.q %></div></div><% }) %>
+
+      <h2 style="font-size: 16px; margin-top: 12px;">E. Short answer questions</h2>
+      <% w.short.forEach(function (x) { n++; %><div class="q"><span class="n"><%= n %>.</span><div class="b"><%= x.q %></div><span class="mk">[2-3]</span></div><% }) %>
+    </div>
+
+    <details class="card answers" style="padding: 22px;">
+      <summary>Answers</summary>
+      <% var k = 0; %>
+      <div class="key"><strong>A.</strong> <% w.fill.forEach(function (x) { k++; %><%= k %>. <%= x.a %><%= '; ' %><% }) %></div>
+      <div class="key"><strong>B.</strong> <% w.tf.forEach(function (x) { k++; %><%= k %>. <%= x.a ? 'True' : 'False' %><%= !x.a && x.fix ? ' (' + x.fix + ')' : '' %>; <% }) %></div>
+      <div class="key"><strong>C.</strong> <% w.match.forEach(function (x, i) { %><%= i + 1 %> → (<%= 'abcdefgh'[order.indexOf(i)] %>) <%= x.right %>; <% }) %></div>
+      <div class="key"><strong>D.</strong> <% w.oneword.forEach(function (x) { k++; %><%= k %>. <%= x.a %>; <% }) %></div>
+      <div class="key"><strong>E.</strong></div>
+      <% w.short.forEach(function (x) { k++; %><div class="key"><strong><%= k %>.</strong> <%= x.a %></div><% }) %>
+    </details>
+
+    <div class="card cta">
+      <p><strong>Want worksheets that mark themselves?</strong> In ClassCoach, students do the work on their phones, you get the marks and weak topics instantly, and parents get a WhatsApp report. Free for 7 days.</p>
+      <a href="/signup?src=library-worksheet" class="btn btn-primary">Try ClassCoach free</a>
+    </div>
+    <%- include('partials/library_more') %>
+  </div>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

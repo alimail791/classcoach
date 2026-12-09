@@ -1,0 +1,38 @@
+<style>
+  .lib { max-width: 900px; margin: 0 auto; padding: 36px 20px 40px; display: flex; flex-direction: column; gap: 22px; }
+  .lib h1 { font-size: 32px; line-height: 1.2; color: var(--ink); margin: 0; }
+  .lib h2 { font-size: 21px; color: var(--ink); margin: 0; }
+  .lib .crumbs { font-size: 13px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 4px; }
+  .lib .crumbs a { color: var(--muted); }
+  .lib .pill { display: inline-flex; align-self: flex-start; padding: 5px 12px; border: 1px solid #D8A87C; border-radius: 100px; font-size: 13px; color: var(--accent-deep); background: var(--accent-tint); }
+  .lib .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lib .chips a { font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 100px; color: var(--ink); background: #fff; text-decoration: none; }
+  .lib .cta { padding: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: var(--accent-tint); border-color: #D8A87C; }
+  .lib .cta p { flex: 1; min-width: 240px; font-size: 14px; line-height: 1.6; color: var(--ink); margin: 0; }
+  .lib .q { display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .lib .q .n { min-width: 28px; font-weight: 700; color: var(--ink); }
+  .lib .q .b { flex: 1; font-size: 15px; line-height: 1.6; color: var(--ink); }
+  .lib .q .mk { font-size: 12px; color: var(--faint); white-space: nowrap; }
+  .lib .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; margin-top: 4px; }
+  @media (max-width: 560px) { .lib .opts { grid-template-columns: 1fr; } .lib h1 { font-size: 26px; } }
+  .lib .ok { color: #15803D; font-weight: 700; }
+  .lib .key { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 6px; }
+  .lib details summary { cursor: pointer; font-weight: 700; color: var(--accent-deep); }
+  .lib .bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lib .preview { padding: 12px 14px; border: 2px dashed #B4501C; border-radius: 10px; background: #FFF4E8; font-size: 14px; }
+  @media print {
+    body > div:first-of-type, .ftr, .no-print, .lib .crumbs, .lib .cta, .lib .chips, .lib .bar { display: none !important; }
+    .lib { padding: 0; max-width: none; }
+    .lib .q { border-bottom: none; padding: 4px 0; }
+    body:not(.with-key) .answers, body:not(.with-key) .ok-print { display: none !important; }
+    body:not(.with-key) .lib .ok { color: inherit; font-weight: normal; }
+    .lib details { display: block; }
+    .lib details > summary { display: none; }
+  }
+</style>
+<% if (typeof preview !== 'undefined' && preview) { %>
+<div class="lib" style="padding-bottom: 0;"><div class="preview no-print"><strong>Admin preview.</strong> This page is not live (status: <%= item.status %>). <a href="/admin/library?status=<%= item.status %>">Back to the library admin</a></div></div>
+<% } %>
+<div class="lib" style="padding-bottom: 0;">
+  <nav class="crumbs"><% crumbs.forEach(function (c, i) { %><% if (i) { %><span>›</span><% } %><% if (i < crumbs.length - 1) { %><a href="<%= c.href %>"><%= c.name %></a><% } else { %><span><%= c.name %></span><% } %><% }) %></nav>
+</div>

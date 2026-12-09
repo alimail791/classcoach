@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <%- include('partials/library_top') %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span class="pill">Free · Answers included</span>
+      <h1><%= h1 %></h1>
+      <p style="font-size: 16px; line-height: 1.65; color: var(--muted); margin: 0;">
+        All <%= chapters.length %> chapters of Class <%= cls %> <%= subj.name %><%= medium !== 'English' ? ', in ' + medium : '' %>.
+        Each chapter has a printable question paper with an answer key<%= medium === 'English' ? ', an MCQ practice set with explanations and a worksheet' : '' %>.
+        Chapters without a ready-made paper yet have a link to make one free in a minute.
+      </p>
+    </div>
+    <div class="card" style="padding: 6px 20px;">
+      <% chapters.forEach(function (ch) { %>
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line);">
+          <div style="flex: 1; min-width: 220px; font-size: 15px; color: var(--ink);"><% if (ch.links.length) { %><a href="<%= ch.links[0].href %>" style="color: var(--ink); font-weight: 700;"><%= ch.label %></a><% } else { %><%= ch.label %><% } %></div>
+          <div class="chips">
+            <% ch.links.forEach(function (l) { %><a href="<%= l.href %>"><%= l.label %></a><% }) %>
+            <% if (!ch.links.length) { %><a href="<%= ch.make %>" rel="nofollow" style="color: var(--muted);">Make a paper free</a><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <% if (englishHref || otherMediums.length) { %>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2>Class <%= cls %> <%= subj.name %> in other languages</h2>
+      <div class="chips">
+        <% if (englishHref) { %><a href="<%= englishHref %>">English medium</a><% } %>
+        <% otherMediums.forEach(function (m) { %><a href="<%= m.href %>"><%= m.medium %> medium</a><% }) %>
+      </div>
+    </div>
+    <% } %>
+    <div class="card cta">
+      <p><strong>Run these as online tests.</strong> In ClassCoach your students take the test on their phones, it is marked instantly, and you see each student's weak chapters across the whole of Class <%= cls %> <%= subj.name %>.</p>
+      <a href="/signup?src=library-subject" class="btn btn-primary">Try ClassCoach free</a>
+    </div>
+  </div>
+  <script type="application/ld+json"><%- crumbsLdJson %></script>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

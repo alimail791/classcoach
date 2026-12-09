@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+  <%- include('partials/public_nav') %>
+  <% var crumbs = [{ name: 'Question papers', href: '/question-papers' }]; %>
+  <%- include('partials/library_top', { crumbs: crumbs }) %>
+  <div class="lib">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span class="pill">Free · No login · Answers included</span>
+      <h1>Free chapter-wise question papers with answers, Class 6 to 12</h1>
+      <p style="font-size: 16px; line-height: 1.65; color: var(--muted); margin: 0;">
+        Ready-made question papers, MCQ practice sets and worksheets for every chapter of Maths, Science, Social Science, Physics, Chemistry and Biology.
+        Each comes with an answer key. Print it, or give it to your students as an online test that marks itself.
+        <% if (total) { %><strong><%= total %></strong> pages so far, with new chapters added every day.<% } %>
+      </p>
+    </div>
+
+    <% classes.forEach(function (c) { %>
+      <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+        <h2><a href="/question-papers/class-<%= c.cls %>" style="color: var(--ink); text-decoration: none;">Class <%= c.cls %> question papers</a></h2>
+        <div class="chips">
+          <% c.subjects.forEach(function (s) { %><a href="/question-papers/class-<%= c.cls %>/<%= s.subject %>"><%= s.name %><%= s.n ? ' · ' + s.n : '' %></a><% }) %>
+        </div>
+      </div>
+    <% }) %>
+
+    <% if (mediums.length) { %>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2>Question papers in Indian languages</h2>
+      <div class="chips"><% mediums.forEach(function (m) { %><a href="/question-papers/<%= m.medium.toLowerCase() %>-medium"><%= m.medium %> medium · <%= m.n %></a><% }) %></div>
+    </div>
+    <% } %>
+
+    <% if (recent.length) { %>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2>Recently added</h2>
+      <ul style="margin: 0; padding-left: 20px; line-height: 1.9; font-size: 15px;">
+        <% recent.forEach(function (r) { %><li><a href="<%= r.path %>" style="color: var(--accent-deep);"><%= r.d.h1 %></a></li><% }) %>
+      </ul>
+    </div>
+    <% } %>
+
+    <div class="card cta">
+      <p><strong>Can't find your chapter, or need a paper in your own pattern?</strong> The free AI question paper generator writes one with an answer key in about a minute, for any class, subject and syllabus.</p>
+      <a href="/free-question-paper-generator" class="btn btn-primary">Make a free paper</a>
+    </div>
+  </div>
+  <script type="application/ld+json"><%- crumbsLd %></script>
+  <%- include('partials/public_footer') %>
+</body>
+</html>

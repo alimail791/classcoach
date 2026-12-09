@@ -13,6 +13,15 @@
 
     <%- include('partials/free_paper_form') %>
 
+    <% var libHref = page.kind === 'class' ? (['maths', 'science', 'social-science', 'physics', 'chemistry', 'biology'].indexOf(page.subjKey) >= 0 ? '/question-papers/class-' + page.cls + '/' + page.subjKey : null) : (page.language && page.language !== 'English' ? '/question-papers/' + page.language.toLowerCase() + '-medium' : null); %>
+    <% if (libHref) { %>
+    <a href="<%= libHref %>" class="card" style="padding: 16px 20px; display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--ink);">
+      <span style="font-size: 26px;">📚</span>
+      <span style="flex: 1; font-size: 15px; line-height: 1.5;"><strong>Want a ready-made paper instead?</strong> See chapter-wise <%= page.kind === 'class' ? page.label : page.language + ' medium' %> question papers with answers, free to print.</span>
+      <span style="font-weight: 700; color: var(--accent);">Open →</span>
+    </a>
+    <% } %>
+
     <% if (page.sample) { %>
     <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
       <h2 style="font-size: 18px; color: var(--ink);">A sample <%= page.label %> MCQ</h2>
