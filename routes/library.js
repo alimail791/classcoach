@@ -346,9 +346,10 @@ router.get('/admin/library', requireAdminSession, (req, res) => {
     medium: req.query.medium || '',
     source: req.query.source || ''
   };
-  const items = L.list({ ...f, status: f.status === 'all' ? '' : f.status, limit: f.status === 'submitted' ? 100 : 200 }).map((i) => ({ ...i, label: i.path ? L.describe(i).h1 : `${i.meta.className ? 'Class ' + i.meta.className + ' ' : ''}${i.meta.subject || ''}: ${i.meta.topics || ''}` }));
+  const items = L.list({ ...f, status: f.status === 'all' ? '' : f.status, limit: f.status === 'submitted' ? 100 : 200 }).map((i) => ({ ...i, label: i.path ? L.describe(i).h1 : `${i.meta.className ? 'Class ' + i.meta.className + ' ' : ''}${i.meta.subject || ''}: ${i.meta.topics || ''}`, coverable: i.path ? true : L.coverable(i) }));
   res.render('admin_library', {
     title: 'Question paper library — ClassCoach Admin',
+    sub: f.status === 'submitted' ? { ...L.submittedCounts(), ai: L.aiMatchingState() } : null,
     stats: L.stats(),
     settings: { publish_per_day: L.setting('publish_per_day'), generate_per_day: L.setting('generate_per_day'), generation_paused: L.setting('generation_paused') },
     f,
@@ -511,6 +512,16 @@ router.post('/admin/library/bundles/:cls/:subject', requireAdminSession, async (
 router.post('/admin/library/import-free', requireAdminSession, (req, res) => {
   const n = L.importFreePapers();
   back(req, res, `${n} free paper(s) from the last 30 days added for review.`);
+});
+
+router.post('/admin/library/reject-uncoverable', requireAdminSession, (req, res) => {
+  const n = L.rejectUncoverable();
+  back(req, res, `${n} paper(s) on subjects the library doesn't have were rejected.`);
+});
+
+router.post('/admin/library/ai-match', requireAdminSession, (req, res) => {
+  const st = L.startAiMatching();
+  back(req, res, st.total ? `AI is suggesting chapters for ${st.total} paper(s). Refresh this page in a few minutes.` : 'No papers left for AI to match.');
 });
 
 router.post('/admin/library/approve-suggested', requireAdminSession, (req, res) => {
