@@ -70,16 +70,21 @@
     <% var backUrl = '/admin/library?' + new URLSearchParams(Object.fromEntries(Object.entries(f).filter(function (e) { return e[1] !== ''; }))).toString(); %>
     <% if (f.status === 'submitted') { %>
       <div class="card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
-        <span style="font-size: 14px; color: var(--muted);">Papers teachers chose to share from the free generator. Open one, and if it is good, pick its chapter and approve. It goes live as an extra "set" on that chapter page.</span>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 8px;">
+          <form method="post" action="/admin/library/import-free"><input type="hidden" name="back" value="<%= backUrl %>"><button class="btn btn-ghost">Import free papers from the last 30 days</button></form>
+          <form method="post" action="/admin/library/approve-suggested" onsubmit="return confirm('Approve every paper below that has a sure chapter (green)? Open a few first to check quality.');"><input type="hidden" name="back" value="<%= backUrl %>"><button class="btn btn-primary">Approve all with a sure chapter</button></form>
+        </div>
+        <span style="font-size: 14px; color: var(--muted);">Papers made with the free generator (imported automatically every hour, school names removed), and papers teachers chose to share. Open one, and if it is good, pick its chapter and approve. It goes live as an extra "set" on that chapter page.</span>
         <% if (!items.length) { %><p>None waiting.</p><% } %>
         <% items.forEach(function (i) { %>
           <form method="post" action="/admin/library/<%= i.id %>/attach" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px;">
             <input type="hidden" name="back" value="<%= backUrl %>">
-            <a href="/admin/library/<%= i.id %>" target="_blank" style="flex: 1; min-width: 240px;">#<%= i.id %> <%= i.label %> <span style="color: var(--faint);">(<%= i.meta.language || 'English' %>)</span></a>
+            <a href="/admin/library/<%= i.id %>" target="_blank" style="flex: 1; min-width: 240px;">#<%= i.id %> <%= i.label %> <span style="color: var(--faint);">(<%= i.meta.language || 'English' %><%= i.meta.shared ? ', shared by teacher' : '' %>)</span>
+              <br><span style="font-size: 12px; color: <%= i.meta.score >= 0.75 ? '#15803D' : '#B45309' %>;"><%= i.meta.guess ? (i.meta.score >= 0.75 ? 'Sure chapter' : (i.meta.several ? 'Covers several chapters, pick one' : 'Likely chapter, check')) : 'No chapter match, pick one or reject' %></span></a>
             <select name="chapter" style="padding: 6px; max-width: 360px;">
               <option value="">Pick chapter…</option>
               <% syllabus.filter(function (c) { return !i.cls || c.cls === i.cls; }).forEach(function (c) { c.subjects.forEach(function (s) { %>
-                <optgroup label="Class <%= c.cls %> <%= s.name %>"><% s.chapters.forEach(function (ch) { %><option value="<%= c.cls %>|<%= s.key %>|<%= ch.slug %>"><%= ch.no ? ch.no + '. ' : '' %><%= ch.name %></option><% }) %></optgroup>
+                <optgroup label="Class <%= c.cls %> <%= s.name %>"><% s.chapters.forEach(function (ch) { %><option value="<%= c.cls %>|<%= s.key %>|<%= ch.slug %>" <%= i.meta.guess === c.cls + '|' + s.key + '|' + ch.slug ? 'selected' : '' %>><%= ch.no ? ch.no + '. ' : '' %><%= ch.name %></option><% }) %></optgroup>
               <% }) }) %>
             </select>
             <select name="medium" style="padding: 6px;"><option <%= i.medium === 'English' ? 'selected' : '' %>>English</option><% mediums.forEach(function (m) { %><option <%= i.medium === m ? 'selected' : '' %>><%= m %></option><% }) %></select>

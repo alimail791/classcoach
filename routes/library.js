@@ -269,7 +269,7 @@ router.get('/admin/library', requireAdminSession, (req, res) => {
     medium: req.query.medium || '',
     source: req.query.source || ''
   };
-  const items = L.list({ ...f, status: f.status === 'all' ? '' : f.status }).map((i) => ({ ...i, label: i.path ? L.describe(i).h1 : `${i.meta.className ? 'Class ' + i.meta.className + ' ' : ''}${i.meta.subject || ''}: ${i.meta.topics || ''}` }));
+  const items = L.list({ ...f, status: f.status === 'all' ? '' : f.status, limit: f.status === 'submitted' ? 100 : 200 }).map((i) => ({ ...i, label: i.path ? L.describe(i).h1 : `${i.meta.className ? 'Class ' + i.meta.className + ' ' : ''}${i.meta.subject || ''}: ${i.meta.topics || ''}` }));
   res.render('admin_library', {
     title: 'Question paper library — ClassCoach Admin',
     stats: L.stats(),
@@ -326,6 +326,16 @@ router.post('/admin/library/action', requireAdminSession, (req, res) => {
     L.tick();
   } else return back(req, res, null, 'Unknown action.');
   back(req, res, `${n} row(s) updated (${action.replace('_', ' ')}).`);
+});
+
+router.post('/admin/library/import-free', requireAdminSession, (req, res) => {
+  const n = L.importFreePapers();
+  back(req, res, `${n} free paper(s) from the last 30 days added for review.`);
+});
+
+router.post('/admin/library/approve-suggested', requireAdminSession, (req, res) => {
+  const n = L.approveSuggested();
+  back(req, res, `${n} teacher paper(s) approved on their suggested chapter. They go live with the daily publishing batches.`);
 });
 
 router.post('/admin/library/:id/attach', requireAdminSession, (req, res) => {
