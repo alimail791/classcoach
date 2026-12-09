@@ -11,6 +11,7 @@
         <span style="font-family: 'Newsreader', serif; font-size: 20px; color: var(--ink);">ClassCoach</span>
       </a>
       <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+        <% if (page.region !== 'us') { %><a href="/question-papers" style="font-size: 14px; font-weight: 600; color: var(--muted);">Papers</a><% } %>
         <a href="/login" style="font-size: 14px; font-weight: 600; color: var(--muted);">Log in</a>
         <a href="<%= page.signup %>" class="btn btn-dark">Start free trial</a>
       </div>

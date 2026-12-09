@@ -145,7 +145,7 @@ app.get('/pricing', (req, res) => {
   res.render('pricing', {
     indexable: true,
     canonicalUrl: `${SITE_ORIGIN}/pricing`,
-    description: 'ClassCoach pricing: free for 1 month, then from ₹499 for 2 months (about ₹250 a month) for individual teachers, yearly plans, NEET & JEE plans and coaching institute packs. Pay by UPI, card or netbanking.'
+    description: 'ClassCoach pricing: free for 7 days, then from ₹499 for 2 months (about ₹250 a month) for individual teachers, yearly plans, NEET & JEE plans and coaching institute packs. Pay by UPI, card or netbanking.'
   });
 });
 
