@@ -180,7 +180,7 @@ router.get('/free-question-paper-generator/p/:token', (req, res) => {
 // ---- SEO pages: /question-paper-generator and /question-paper-generator/:slug
 
 router.get('/question-paper-generator/:slug', (req, res, next) => {
-  const page = SEO.PAGES[req.params.slug];
+  let page = SEO.PAGES[req.params.slug];
   if (!page) return next();
   const who = page.kind === 'class' ? `Class ${page.cls} ${page.subject}` : `${page.language} medium`;
   const faqs = [
@@ -195,6 +195,24 @@ router.get('/question-paper-generator/:slug', (req, res, next) => {
       ? { q: `Can my Class ${page.cls} students take the ${page.subject} test online?`, a: `Yes, in ClassCoach. Students open the test on any phone, MCQs are marked the moment they submit, and you see which ${page.subject} chapters each student is weak in. It is free for 7 days.` }
       : { q: `Can students take the ${page.language} test online?`, a: `Yes, in ClassCoach. Students open the test on any phone without an app, answers are marked instantly, and parents can get the result on WhatsApp.` }
   ];
+  // Search Console (Dec 2026): these pages rank 3-5 but get few clicks; searchers
+  // want ready papers. Once the free library has papers for this class/subject
+  // or medium, say so in the title and description.
+  const L = require('../lib/library');
+  const libCount =
+    page.kind === 'class'
+      ? (['maths', 'science', 'social-science', 'physics', 'chemistry', 'biology'].includes(page.subjKey) ? L.publishedCount({ cls: page.cls, subject: page.subjKey, kind: 'paper' }) : 0)
+      : page.language && page.language !== 'English'
+        ? L.publishedCount({ medium: page.language })
+        : 0;
+  if (libCount) {
+    const who = page.kind === 'class' ? `Class ${page.cls} ${page.subject}` : `${page.language} Medium`;
+    page = {
+      ...page,
+      title: `${who} Question Papers with Answers (Free, Chapter-wise) + AI Generator | ClassCoach`,
+      description: `Free ${who} question papers with answer keys for each chapter, ready to print. Or make your own paper with AI in about a minute: MCQ, short and long answers${page.kind === 'class' ? '' : ' in ' + page.language}. No login.`
+    };
+  }
   res.render('seo_paper', {
     page,
     guides: guidesFor(page.kind === 'language' ? 'paper-language' : 'paper-class'),
