@@ -4,6 +4,7 @@
 <body>
   <div class="auth-shell">
     <div class="auth-card">
+      <%- include('partials/login_switch', { who: 'student' }) %>
       <h1>Student login</h1>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <form method="POST" action="/student/login" style="display: flex; flex-direction: column; gap: 16px;">

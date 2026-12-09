@@ -61,9 +61,9 @@
           <li><a href="/question-papers">MCQs &amp; worksheets</a></li>
           <li><a href="/free-question-paper-generator">AI question paper generator</a></li>
           <li><a href="/free-omr-sheet-generator">OMR sheet generator</a></li>
-          <li><a href="/question-paper-generator">Paper generator by class</a></li>
-          <li><a href="/question-paper-generator/tamil">Tamil medium papers</a></li>
-          <li><a href="/question-paper-generator/hindi">Hindi medium papers</a></li>
+          <li><a href="/question-paper-generator">AI generator by class</a></li>
+          <li><a href="/question-paper-generator/tamil">Tamil medium generator</a></li>
+          <li><a href="/question-paper-generator/hindi">Hindi medium generator</a></li>
           <li><a href="/free-tools">All free tools</a></li>
           <li><a href="/tutors">Find a tutor near you</a></li>
         </ul>
@@ -72,7 +72,8 @@
       <div>
         <h4>Solutions</h4>
         <ul>
-          <% Object.keys(LANDING_PAGES).forEach(function (s) { if (s === currentSlug) return; %>
+          <% var onUsPage = currentSlug && LANDING_PAGES[currentSlug] && LANDING_PAGES[currentSlug].region === 'us'; %>
+          <% Object.keys(LANDING_PAGES).forEach(function (s) { if (s === currentSlug) return; if (LANDING_PAGES[s].region === 'us' && !onUsPage) return; %>
           <li><a href="/<%= s %>"><%= LANDING_PAGES[s].nav %></a></li>
           <% }) %>
         </ul>
@@ -81,12 +82,9 @@
       <div>
         <h4>Log in</h4>
         <ul>
-          <li><a href="/login">Teacher login</a></li>
-          <li><a href="/institute/login">Institute login</a></li>
-          <li><a href="https://campus.classcoach.in/campus/login">College login (CampusOne)</a></li>
-          <li><a href="/student/login">Student login</a></li>
-          <li><a href="/parent/login">Parent login</a></li>
+          <li><a href="/login">Log in (teachers, institutes, students, parents)</a></li>
           <li><a href="/play">Join a live quiz</a></li>
+          <li><a href="https://campus.classcoach.in/campus/login">College login (CampusOne)</a></li>
           <% if (currentSlug !== 'blog') { %><li><a href="/blog">Blog</a></li><% } %>
         </ul>
       </div>

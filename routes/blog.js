@@ -33,8 +33,9 @@ function publishedPosts() {
 // ---------- Public ----------
 
 router.get('/blog', (req, res) => {
+  const us = require('../lib/blogImports').usSlugs();
   res.render('blog_index', {
-    posts: publishedPosts(),
+    posts: publishedPosts().filter((p) => !us.has(p.slug)),
     indexable: true,
     canonicalUrl: `${SITE_ORIGIN}/blog`,
     title: 'Blog — Tips for Tutors and Coaching Teachers | ClassCoach',
@@ -47,7 +48,9 @@ router.get('/blog/:slug', (req, res, next) => {
   const post = db.prepare('SELECT * FROM blog_posts WHERE slug = ?').get(req.params.slug);
   const isAdmin = !!req.session.isAdminSession;
   if (!post || (post.status !== 'published' && !isAdmin)) return next();
-  const related = publishedPosts().filter((p) => p.id !== post.id).slice(0, 3);
+  // US posts suggest US posts; Indian posts never suggest US ones.
+  const us = require('../lib/blogImports').usSlugs();
+  const related = publishedPosts().filter((p) => p.id !== post.id && us.has(p.slug) === us.has(post.slug)).slice(0, 3);
   res.render('blog_post', {
     post: { ...post, date: fmtDate(post.published_at), minutes: readingMinutes(post.body_html) },
     faq: faqFrom(post.body_html),

@@ -1,0 +1,10 @@
+<%# One "Log in" for everyone: switch between the four login forms. who = teacher | institute | student | parent %>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+  <span style="font-size: 13px; font-weight: 700; color: var(--muted);">I am a…</span>
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+    <% [['teacher', '/login', 'Teacher'], ['institute', '/institute/login', 'Institute'], ['student', '/student/login', 'Student'], ['parent', '/parent/login', 'Parent']].forEach(function (r) { %>
+      <a href="<%= r[1] %>" style="text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none; <%= r[0] === who ? 'background: var(--ink); color: #FBF6EE;' : 'background: #fff; color: var(--ink); border: 1px solid var(--line);' %>"><%= r[2] %></a>
+    <% }) %>
+  </div>
+  <span style="font-size: 12px; color: var(--faint);">Playing a live quiz? <a href="/play">Enter the game PIN</a> · College staff? <a href="https://campus.classcoach.in/campus/login">CampusOne login</a></span>
+</div>
