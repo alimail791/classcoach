@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head><%- include('partials/head', { title: 'CampusOne Careers — ClassCoach' }) %></head>
+<head><%- include('partials/head', { title: 'CampusOne Careers — CampusOne' }) %></head>
 <body>
 <div class="layout">
-  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <%- include('partials/campus_nav', { active: 'groups' }) %>
   <div class="main">
     <div class="topbar"><h1 style="font-size: 17px;">CampusOne Careers</h1></div>
     <div class="content">
@@ -26,7 +26,7 @@
           <% cohorts.forEach(function (c) { %>
             <a href="/campus/cohorts/<%= c.id %>" class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink);">
               <div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline;"><strong style="font-size: 16px;"><%= c.title %></strong><span class="badge <%= c.open ? 'badge-good' : 'badge-neutral' %>"><%= c.open ? 'Open' : 'Closed' %></span></div>
-              <span style="font-size: 13px; color: var(--muted);"><%= [c.domainName, c.college].filter(Boolean).join(' · ') %></span>
+              <span style="font-size: 13px; color: var(--muted);"><%= [c.domainName, c.college, (typeof campus !== 'undefined' && campus && campus.account.role === 'principal' && c.teacher_id !== teacher.id) ? 'run by ' + c.owner_name : ''].filter(Boolean).join(' · ') %></span>
               <span style="font-size: 13px;"><strong><%= c.students %></strong> students · <strong><%= c.jobs %></strong> target jobs · code <strong style="letter-spacing: 1px;"><%= c.code %></strong></span>
             </a>
           <% }) %>

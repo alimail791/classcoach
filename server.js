@@ -68,10 +68,28 @@ app.locals.landingPages = LANDING_PAGES;
 // request, so classcoach.in / Railway domains never become the canonical.
 const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
 
-// campus.classcoach.in is CampusOne's short address: send it to the
-// CampusOne pages on the main site (one login, one session cookie).
+// campus.classcoach.in is CampusOne's own site, with its own logins and
+// session cookie (lib/campus/accounts.js). It serves the CampusOne pages,
+// student links (/cx) and hire-from-us links (/hire); anything else goes to
+// the main site. On the main site, CampusOne staff pages move to the campus
+// address, while old /cx and /hire links keep working there.
+const CAMPUS_ORIGIN = (process.env.CAMPUS_ORIGIN || 'https://campus.classcoach.in').replace(/\/$/, '');
+const CAMPUS_PATHS = /^\/(campus|cx|hire)(\/|$)/;
 app.use((req, res, next) => {
-  if (/^campus\./i.test(req.hostname)) return res.redirect(302, SITE_ORIGIN + (req.path === '/' ? '/campusone' : req.originalUrl));
+  const onCampus = /^campus\./i.test(req.hostname);
+  if (onCampus) {
+    if (req.path === '/') {
+      req.url = '/campusone';
+      return next();
+    }
+    if (req.path === '/login' || req.path === '/signup') return res.redirect(302, `/campus${req.path}`);
+    if (CAMPUS_PATHS.test(req.path) || /\.[a-z0-9]{2,5}$/i.test(req.path) || req.path === '/robots.txt') return next();
+    return res.redirect(302, SITE_ORIGIN + req.originalUrl);
+  }
+  if (/classcoach\.in$/i.test(req.hostname)) {
+    if (req.path === '/campusone') return res.redirect(301, `${CAMPUS_ORIGIN}/`);
+    if (/^\/campus(\/|$)/.test(req.path)) return res.redirect(302, CAMPUS_ORIGIN + req.originalUrl);
+  }
   next();
 });
 
@@ -207,7 +225,6 @@ function publicUrls() {
       freq: 'monthly',
       pri: '0.9'
     })),
-    { loc: `${base}/campusone`, freq: 'monthly', pri: '0.8' },
     { loc: `${base}/us-tutoring`, freq: 'monthly', pri: '0.8' },
     { loc: `${base}/blog`, freq: 'weekly', pri: '0.7' },
     ...require('./lib/directory').sitemapUrls(),
@@ -308,6 +325,7 @@ app.use('/', careerRoutes);
 app.use('/', paperRoutes);
 app.use('/', omrRoutes);
 app.use('/', adminCampusRoutes); // CampusOne in the admin (/admin/campus)
+app.use('/', require('./routes/campus_auth')); // CampusOne logins, team and account (/campus/login …)
 app.use('/', campusOverviewRoutes); // CampusOne principal view (/campus/overview)
 app.use('/', campusRoutes); // CampusOne: campus career readiness (/campus, student pages /cx)
 app.use('/', campusHiringRoutes); // CampusOne: companies, Hire from us (/hire), placements, job coach
@@ -331,6 +349,7 @@ require('./lib/instagramReels').startInstagramReelsJob(); // posts the daily pro
 
 try { require('./lib/creditsMigration').migrateToCredits(); } catch (e) { console.error('Credits migration failed:', e.message); }
 try { require('./lib/blogImports').runBlogImports(); } catch (e) { console.error('Blog import failed:', e.message); }
+try { require('./lib/campus/accounts').migrateTeacherGroups(); } catch (e) { console.error('[CampusOne] account move failed:', e.message); }
 try { require('./lib/blogPostUpdates').runBlogPostUpdates(); } catch (e) { console.error('Blog post update failed:', e.message); }
 try { require('./lib/blogImports').addUsTutoringLinks(); } catch (e) { console.error('Blog link update failed:', e.message); }
 

@@ -4,7 +4,7 @@
 <body>
 <% var statusClass = { partner: 'badge-good', contacted: 'badge-warm', researching: 'badge-neutral', not_hiring: 'badge-neutral' }; %>
 <div class="layout">
-  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <%- include('partials/campus_nav', { active: 'groups' }) %>
   <div class="main">
     <div class="topbar"><div class="crumbs"><a href="/campus" style="font-size: 14px;">← CampusOne</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= cohort.title %></h1></div></div>
     <div class="content">

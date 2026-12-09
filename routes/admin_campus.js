@@ -13,8 +13,12 @@ const router = express.Router();
 function allGroups() {
   return db
     .prepare(
-      `SELECT c.*, t.name AS owner_name, t.email AS owner_email, i.name AS institute_name
-       FROM campus_cohorts c JOIN teachers t ON t.id = c.teacher_id LEFT JOIN institutes i ON i.id = t.institute_id
+      `SELECT c.*, COALESCE(a.name, t.name) AS owner_name, COALESCE(a.email, t.email) AS owner_email,
+              COALESCE(col.name, i.name) AS institute_name
+       FROM campus_cohorts c JOIN teachers t ON t.id = c.teacher_id
+       LEFT JOIN institutes i ON i.id = t.institute_id
+       LEFT JOIN campus_accounts a ON a.teacher_id = t.id
+       LEFT JOIN campus_colleges col ON col.id = a.college_id
        ORDER BY c.created_at DESC`
     )
     .all()
@@ -43,7 +47,16 @@ router.get('/admin/campus', requireAdminSession, (req, res) => {
   const groups = allGroups();
   const sum = (f) => groups.reduce((n, g) => n + f(g), 0);
   const count = (sql) => db.prepare(sql).get().n;
+  const accounts = db
+    .prepare(
+      `SELECT col.*, (SELECT COUNT(*) FROM campus_accounts a WHERE a.college_id = col.id) AS people,
+        (SELECT name || ' · ' || email || CASE WHEN phone != '' THEN ' · ' || phone ELSE '' END FROM campus_accounts a WHERE a.college_id = col.id AND a.role = 'principal' LIMIT 1) AS principal,
+        (SELECT MAX(last_login_at) FROM campus_accounts a WHERE a.college_id = col.id) AS last_login
+       FROM campus_colleges col ORDER BY col.created_at DESC`
+    )
+    .all();
   res.render('admin_campus', {
+    accounts,
     groups,
     totals: {
       colleges: new Set(groups.map((g) => (g.college || g.owner_email).toLowerCase())).size,

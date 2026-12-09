@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'My account — CampusOne' }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/campus_nav', { active: 'account' }) %>
+  <div class="main">
+    <div class="topbar"><h1 style="font-size: 17px;">My account</h1></div>
+    <div class="content">
+      <% if (notice) { %><div class="flash flash-ok"><%= notice %></div><% } %>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <form method="POST" action="/campus/account" class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 560px;">
+        <div class="field"><label>Email (your login)</label><input value="<%= me.email %>" disabled></div>
+        <div class="field"><label>Name</label><input name="name" maxlength="100" value="<%= me.name %>"></div>
+        <div class="field"><label>Role</label><input name="title" maxlength="80" value="<%= me.title %>"></div>
+        <div class="field"><label>Mobile (WhatsApp)</label><input name="phone" maxlength="20" value="<%= me.phone %>"></div>
+        <% if (me.role === 'principal') { %>
+          <div class="field"><label>College name</label><input name="college" maxlength="140" value="<%= college.name %>"></div>
+          <div class="field"><label>City</label><input name="city" maxlength="60" value="<%= college.city %>"></div>
+        <% } %>
+        <strong style="margin-top: 8px;">Change password</strong>
+        <div class="field"><label>Current password</label><input type="password" name="current_password" autocomplete="current-password"></div>
+        <div class="field"><label>New password (8+ characters)</label><input type="password" name="new_password" minlength="8" autocomplete="new-password"></div>
+        <button class="btn btn-primary" style="align-self: flex-start;">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

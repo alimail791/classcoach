@@ -383,7 +383,10 @@ function handleLogin(req, res, view) {
   const { email, password } = req.body;
   const teacher = db.prepare('SELECT * FROM teachers WHERE email = ?').get((email || '').toLowerCase().trim());
   if (!teacher || !bcrypt.compareSync(password || '', teacher.password_hash)) {
-    return res.render(view, { ...googleView(req), error: 'Incorrect email or password.', email: email || '' });
+    // A CampusOne (college) account isn't a ClassCoach login: point them there.
+    const campusAcc = !teacher && require('../lib/campus/accounts').byEmail(email);
+    const error = campusAcc ? 'This email is a CampusOne college account. Log in at campus.classcoach.in instead.' : 'Incorrect email or password.';
+    return res.render(view, { ...googleView(req), error, email: email || '' });
   }
   if (!teacher.active) {
     const msg = teacher.institute_id && teacher.institute_role === 'teacher'

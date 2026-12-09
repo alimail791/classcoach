@@ -23,6 +23,18 @@
     </div>
 
     <div class="card" style="overflow-x: auto;">
+      <div style="padding: 18px 20px 4px;"><h2 style="font-size: 18px;">College accounts</h2><p style="margin: 4px 0 0; font-size: 13px; color: var(--faint);">Colleges signed up at campus.classcoach.in, with their principal and number of logins.</p></div>
+      <% if (!accounts.length) { %><div style="padding: 20px; font-size: 14px; color: var(--muted);">No college accounts yet.</div><% } else { %>
+      <table class="plain">
+        <thead><tr><th>College</th><th>Principal</th><th>Logins</th><th>Signed up</th><th>Last login</th></tr></thead>
+        <tbody><% accounts.forEach(function (a) { %>
+          <tr><td><strong><%= a.name %></strong><%= a.city ? ', ' + a.city : '' %></td><td style="font-size: 13px;"><%= a.principal || '—' %></td><td><%= a.people %></td><td style="font-size: 13px;"><%= String(a.created_at).slice(0, 10) %></td><td style="font-size: 13px;"><%= a.last_login ? String(a.last_login).slice(0, 10) : 'never' %></td></tr>
+        <% }) %></tbody>
+      </table>
+      <% } %>
+    </div>
+
+    <div class="card" style="overflow-x: auto;">
       <div style="padding: 18px 20px 4px;"><h2 style="font-size: 18px;">Colleges and groups</h2></div>
       <% if (!groups.length) { %>
         <div style="padding: 20px; font-size: 14px; color: var(--muted);">No CampusOne groups yet.</div>

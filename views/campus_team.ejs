@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: 'Team — CampusOne' }) %></head>
+<body>
+<div class="layout">
+  <%- include('partials/campus_nav', { active: 'team' }) %>
+  <div class="main">
+    <div class="topbar"><h1 style="font-size: 17px;">Team · <%= college.name %></h1></div>
+    <div class="content">
+      <% if (typeof notice !== 'undefined' && notice) { %><div class="flash flash-ok"><%= notice %></div><% } %>
+      <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <% if (invite) { var msg = 'Hi ' + invite.name + ', I have added you to our college on CampusOne. Set your password here: ' + invite.link; %>
+        <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; border-color: #15803D;">
+          <strong><%= invite.name %> can now set their password</strong>
+          <span style="font-size: 14px; color: var(--muted);"><%= invite.emailed ? 'We emailed them the link. You can also send it yourself:' : 'Send them this link (it works for 3 days):' %></span>
+          <input readonly value="<%= invite.link %>" onclick="this.select()" style="width: 100%; padding: 8px; font-size: 13px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a class="btn btn-primary" target="_blank" rel="noopener" href="https://wa.me/<%= String(invite.phone || '').replace(/\D/g, '').length === 10 ? '91' + String(invite.phone).replace(/\D/g, '') : String(invite.phone || '').replace(/\D/g, '') %>?text=<%= encodeURIComponent(msg) %>">Send on WhatsApp</a>
+            <button type="button" class="btn btn-ghost" onclick="navigator.clipboard.writeText(<%= JSON.stringify(msg) %>).then(function () { event.target.textContent = 'Copied ✓'; })">Copy message</button>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="card" style="padding: 6px 20px;">
+        <% staff.forEach(function (s) { %>
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; <%= s.active ? '' : 'opacity: .55;' %>">
+            <div style="flex: 1; min-width: 220px;">
+              <strong><%= s.name %></strong> <span class="badge <%= s.role === 'principal' ? 'badge-good' : 'badge-neutral' %>"><%= s.role === 'principal' ? 'Principal' : 'Staff' %></span><%= s.active ? '' : ' (switched off)' %>
+              <br><span style="color: var(--muted); font-size: 13px;"><%= [s.title, s.email, s.phone].filter(Boolean).join(' · ') %><%= s.last_login_at ? '' : ' · not logged in yet' %></span>
+            </div>
+            <% if (me.role === 'principal' && s.id !== me.id) { %>
+              <form method="POST" action="/campus/team/<%= s.id %>/link"><button class="btn btn-ghost" style="padding: 6px 12px; font-size: 12px;">New password link</button></form>
+              <form method="POST" action="/campus/team/<%= s.id %>/toggle"><button class="btn btn-ghost" style="padding: 6px 12px; font-size: 12px;"><%= s.active ? 'Switch off' : 'Switch on' %></button></form>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+
+      <% if (me.role === 'principal') { %>
+      <form method="POST" action="/campus/team" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; max-width: 640px;">
+        <strong>Add a placement officer or faculty member</strong>
+        <span style="font-size: 13px; color: var(--muted);">They get their own login and run their own groups. You see every group in the campus overview.</span>
+        <div class="field"><label>Name</label><input name="name" required maxlength="100"></div>
+        <div class="field"><label>Role</label><input name="title" maxlength="80" placeholder="Placement officer, Commerce department…"></div>
+        <div class="field"><label>Email</label><input type="email" name="email" required></div>
+        <div class="field"><label>Mobile (WhatsApp)</label><input name="phone" maxlength="20"></div>
+        <button class="btn btn-primary" style="align-self: flex-start;">Add and send password link</button>
+      </form>
+      <% } else { %>
+        <p style="font-size: 13px; color: var(--muted);">Only the principal can add or remove team members.</p>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

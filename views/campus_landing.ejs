@@ -28,15 +28,15 @@
 <body>
 <div class="lp-wrap">
   <nav class="lp-nav" aria-label="CampusOne">
-    <a href="/campusone" style="display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 22px;">CampusOne</span><span style="font-size: 13px; color: var(--faint);">by ClassCoach</span></a>
+    <a href="/" style="display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 22px;">CampusOne</span><span style="font-size: 13px; color: var(--faint);">by ClassCoach</span></a>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
       <a href="#students" class="btn btn-ghost" style="padding: 9px 14px;">Students</a>
       <a href="#companies" class="btn btn-ghost" style="padding: 9px 14px;">Companies</a>
       <% if (loggedIn) { %>
         <a href="/campus" class="btn btn-primary" style="padding: 9px 16px;">Open CampusOne</a>
       <% } else { %>
-        <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 9px 16px;">Log in</a>
-        <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 9px 16px;">Start free</a>
+        <a href="/campus/login" class="btn btn-ghost" style="padding: 9px 16px;">Log in</a>
+        <a href="/campus/signup" class="btn btn-primary" style="padding: 9px 16px;">Start free</a>
       <% } %>
     </div>
   </nav>
@@ -50,8 +50,8 @@
         <% if (loggedIn) { %>
           <a href="/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Open CampusOne</a>
         <% } else { %>
-          <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
-          <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
+          <a href="/campus/signup" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
+          <a href="/campus/login" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
         <% } %>
       </div>
       <p style="margin: 12px 0 0; font-size: 13px; color: var(--faint);">For placement officers, principals and IQAC coordinators. Uses your ClassCoach account.</p>
@@ -124,8 +124,8 @@
       <% if (loggedIn) { %>
         <a href="/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Open CampusOne</a>
       <% } else { %>
-        <a href="/signup?next=/campus" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
-        <a href="/login?next=/campus" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
+        <a href="/campus/signup" class="btn btn-primary" style="padding: 13px 22px; font-size: 16px;">Start a free pilot</a>
+        <a href="/campus/login" class="btn btn-ghost" style="padding: 13px 22px; font-size: 16px;">Log in</a>
       <% } %>
     </div>
     <p style="margin: 18px 0 0; font-size: 13px; color: var(--faint);">Questions? <a href="mailto:info@classcoach.in">info@classcoach.in</a> · Part of <a href="/">ClassCoach</a> by Raise Academy · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>

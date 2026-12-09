@@ -3,7 +3,7 @@
 //   /campus/overview/naac-placements.csv   all groups' placements in one NAAC 5.2.1-style file
 const express = require('express');
 const db = require('../lib/db');
-const { requireTeacher } = require('../lib/auth');
+const { requireCampus } = require('../lib/campus/auth');
 const { getDomain } = require('../lib/campus/domains');
 const { jobsOf, studentView } = require('../lib/campus/store');
 const { placementSummary, slabFor, lpa, rupees } = require('../lib/campus/placement');
@@ -12,12 +12,8 @@ const router = express.Router();
 
 // Groups this user may see: their own, or (institute admin) every teacher's in the institute.
 function visibleCohorts(t) {
-  const owner = t.institute_id && t.institute_role === 'owner';
-  return db
-    .prepare(
-      `SELECT * FROM campus_cohorts WHERE ${owner ? 'teacher_id IN (SELECT id FROM teachers WHERE institute_id = ?)' : 'teacher_id = ?'} ORDER BY title COLLATE NOCASE`
-    )
-    .all(owner ? t.institute_id : t.id);
+  const ids = require('../lib/campus/accounts').visibleTeacherIds(t);
+  return db.prepare(`SELECT * FROM campus_cohorts WHERE teacher_id IN (${ids.map(() => '?').join(',')}) ORDER BY title COLLATE NOCASE`).all(...ids);
 }
 
 function cohortStats(cohort) {
@@ -51,7 +47,7 @@ function cohortStats(cohort) {
   };
 }
 
-router.get('/campus/overview', requireTeacher, (req, res) => {
+router.get('/campus/overview', requireCampus, (req, res) => {
   const groups = visibleCohorts(req.teacher).map(cohortStats);
   const all = groups.flatMap((g) => g.students);
   const sum = (f) => groups.reduce((n, g) => n + f(g), 0);
@@ -92,7 +88,7 @@ router.get('/campus/overview', requireTeacher, (req, res) => {
   });
 });
 
-router.get('/campus/overview/naac-placements.csv', requireTeacher, (req, res) => {
+router.get('/campus/overview/naac-placements.csv', requireCampus, (req, res) => {
   const cell = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const year = (d) => {
     const y = parseInt(d.slice(0, 4), 10);

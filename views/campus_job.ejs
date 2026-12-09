@@ -3,7 +3,7 @@
 <head><%- include('partials/head', { title: job.role + ' — CampusOne' }) %></head>
 <body>
 <div class="layout">
-  <%- include('partials/sidebar', { active: 'campus' }) %>
+  <%- include('partials/campus_nav', { active: 'groups' }) %>
   <div class="main">
     <div class="topbar">
       <div class="crumbs"><a href="/campus/cohorts/<%= cohort.id %>#jobs" style="font-size: 14px;">← <%= cohort.title %></a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= job.role %></h1></div>

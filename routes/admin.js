@@ -120,7 +120,7 @@ router.get('/admin', requireAdminSession, (req, res) => {
     (r) => (referrals[r.id] = r)
   );
 
-  const allTeachers = all('SELECT * FROM teachers ORDER BY created_at DESC').map((t) => {
+  const allTeachers = all("SELECT * FROM teachers WHERE account_kind != 'campus' ORDER BY created_at DESC").map((t) => {
     const plan = getPlan(t.plan) || {};
     const expiryDays = daysUntil(t.plan_expires_at);
     return {

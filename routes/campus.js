@@ -12,7 +12,7 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const db = require('../lib/db');
-const { requireTeacher } = require('../lib/auth');
+const { requireCampus } = require('../lib/campus/auth');
 const { checkAiLimit, recordAiUsage } = require('../lib/usage');
 const { creditsFor } = require('../lib/credits');
 const { getDomain, domainList, LEVELS, JOB_READY_LEVEL } = require('../lib/campus/domains');
@@ -28,23 +28,24 @@ const { SITE_ORIGIN, newCode, newToken, clip, parse, back, getCohortFor, jobsOf,
 // campus.classcoach.in opens here: what CampusOne is, with Log in / Start
 // free for colleges, a group-code box for students and a link for companies.
 router.get('/campusone', (req, res) => {
-  res.render('campus_landing', { loggedIn: !!req.session.teacherId, canonicalUrl: `${SITE_ORIGIN}/campusone` });
+  res.render('campus_landing', { loggedIn: !!req.session.campusAccountId, canonicalUrl: `${SITE_ORIGIN}/` });
 });
 
 // ---------------------------------------------------------------- staff
 
-router.get('/campus', requireTeacher, (req, res) => {
+router.get('/campus', requireCampus, (req, res) => {
   const t = req.teacher;
-  const owner = t.institute_id && t.institute_role === 'owner';
+  const ids = require('../lib/campus/accounts').visibleTeacherIds(t);
   const cohorts = db
     .prepare(
       `SELECT c.*,
         (SELECT COUNT(*) FROM campus_students s WHERE s.cohort_id = c.id) AS students,
-        (SELECT COUNT(*) FROM campus_jobs j WHERE j.cohort_id = c.id) AS jobs
-       FROM campus_cohorts c WHERE ${owner ? 'c.teacher_id IN (SELECT id FROM teachers WHERE institute_id = ?)' : 'c.teacher_id = ?'}
+        (SELECT COUNT(*) FROM campus_jobs j WHERE j.cohort_id = c.id) AS jobs,
+        (SELECT name FROM teachers WHERE id = c.teacher_id) AS owner_name
+       FROM campus_cohorts c WHERE c.teacher_id IN (${ids.map(() => '?').join(',')})
        ORDER BY c.created_at DESC`
     )
-    .all(owner ? t.institute_id : t.id);
+    .all(...ids);
   res.render('campus_hub', {
     teacher: t,
     cohorts: cohorts.map((c) => ({ ...c, domainName: getDomain(c.domain).name })),
@@ -53,7 +54,7 @@ router.get('/campus', requireTeacher, (req, res) => {
   });
 });
 
-router.post('/campus/cohorts', requireTeacher, (req, res) => {
+router.post('/campus/cohorts', requireCampus, (req, res) => {
   const title = clip(req.body.title, 120);
   if (!title) return res.redirect(back('/campus', 'Give the group a name, e.g. "B.Com final year 2026–27".'));
   const domain = getDomain(req.body.domain).key;
@@ -79,7 +80,7 @@ function addTemplates(cohortId, domainKey) {
   return n;
 }
 
-router.get('/campus/cohorts/:id', requireTeacher, async (req, res) => {
+router.get('/campus/cohorts/:id', requireCampus, async (req, res) => {
   const cohort = getCohortFor(req.teacher, req.params.id);
   if (!cohort) return res.status(404).send('Not found');
   const jobs = jobsOf(cohort.id);
@@ -115,14 +116,14 @@ router.get('/campus/cohorts/:id', requireTeacher, async (req, res) => {
   });
 });
 
-router.post('/campus/cohorts/:id/toggle', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/toggle', requireCampus, (req, res) => {
   const cohort = getCohortFor(req.teacher, req.params.id);
   if (!cohort) return res.status(404).send('Not found');
   db.prepare('UPDATE campus_cohorts SET open = ? WHERE id = ?').run(cohort.open ? 0 : 1, cohort.id);
   res.redirect(`/campus/cohorts/${cohort.id}`);
 });
 
-router.post('/campus/cohorts/:id/templates', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/templates', requireCampus, (req, res) => {
   const cohort = getCohortFor(req.teacher, req.params.id);
   if (!cohort) return res.status(404).send('Not found');
   const n = addTemplates(cohort.id, cohort.domain);
@@ -131,7 +132,7 @@ router.post('/campus/cohorts/:id/templates', requireTeacher, (req, res) => {
 
 // Add a target job from a real job description. Skills come from keyword
 // matching (free) or, if ticked, AI (1 credit from the teacher's allowance).
-router.post('/campus/cohorts/:id/jobs', requireTeacher, async (req, res) => {
+router.post('/campus/cohorts/:id/jobs', requireCampus, async (req, res) => {
   const cohort = getCohortFor(req.teacher, req.params.id);
   if (!cohort) return res.status(404).send('Not found');
   const here = `/campus/cohorts/${cohort.id}`;
@@ -172,7 +173,7 @@ function getJobFor(teacher, id) {
   return cohort ? { job: { ...j, skills: parse(j.skills_json, []) }, cohort } : null;
 }
 
-router.get('/campus/jobs/:id', requireTeacher, (req, res) => {
+router.get('/campus/jobs/:id', requireCampus, (req, res) => {
   const found = getJobFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const domain = getDomain(found.cohort.domain);
@@ -185,7 +186,7 @@ router.get('/campus/jobs/:id', requireTeacher, (req, res) => {
   });
 });
 
-router.post('/campus/jobs/:id', requireTeacher, (req, res) => {
+router.post('/campus/jobs/:id', requireCampus, (req, res) => {
   const found = getJobFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const domain = getDomain(found.cohort.domain);
@@ -205,7 +206,7 @@ router.post('/campus/jobs/:id', requireTeacher, (req, res) => {
   res.redirect(back(`/campus/cohorts/${found.cohort.id}`, `Saved “${role}”.`, 'ok') + '#jobs');
 });
 
-router.post('/campus/jobs/:id/delete', requireTeacher, (req, res) => {
+router.post('/campus/jobs/:id/delete', requireCampus, (req, res) => {
   const found = getJobFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   db.prepare('DELETE FROM campus_jobs WHERE id = ?').run(found.job.id);
@@ -219,7 +220,7 @@ function getStudentFor(teacher, id) {
 }
 
 // The placement officer approves or changes a student's target job.
-router.post('/campus/students/:id/target', requireTeacher, (req, res) => {
+router.post('/campus/students/:id/target', requireCampus, (req, res) => {
   const found = getStudentFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const job = db.prepare('SELECT id FROM campus_jobs WHERE id = ? AND cohort_id = ?').get(req.body.job_id, found.cohort.id);
@@ -228,7 +229,7 @@ router.post('/campus/students/:id/target', requireTeacher, (req, res) => {
 });
 
 // Opens WhatsApp with this week's nudge for one student, and logs when it was sent.
-router.post('/campus/students/:id/nudge', requireTeacher, (req, res) => {
+router.post('/campus/students/:id/nudge', requireCampus, (req, res) => {
   const found = getStudentFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const { cohort } = found;
@@ -248,7 +249,7 @@ router.post('/campus/students/:id/nudge', requireTeacher, (req, res) => {
   res.redirect(`https://wa.me/${to}?text=${encodeURIComponent(text)}`);
 });
 
-router.get('/campus/cohorts/:id/export.csv', requireTeacher, (req, res) => {
+router.get('/campus/cohorts/:id/export.csv', requireCampus, (req, res) => {
   const cohort = getCohortFor(req.teacher, req.params.id);
   if (!cohort) return res.status(404).send('Not found');
   const jobs = jobsOf(cohort.id);

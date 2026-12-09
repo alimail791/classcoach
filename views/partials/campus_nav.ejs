@@ -1,0 +1,29 @@
+<%# CampusOne menu (campus.classcoach.in), used instead of the ClassCoach teacher sidebar. Needs res.locals.campus. %>
+<% var cp = typeof campus !== 'undefined' && campus ? campus : null; var act = typeof active !== 'undefined' ? active : ''; %>
+<div class="sidebar" id="cc-sidebar">
+  <div class="brand">
+    <%- include('logo', { size: 30 }) %>
+    <span class="word">CampusOne</span>
+  </div>
+  <div class="navlist">
+    <a href="/campus" class="navitem <%= act === 'groups' ? 'active' : '' %>">🎓 Groups</a>
+    <a href="/campus/overview" class="navitem <%= act === 'overview' ? 'active' : '' %>">📊 Campus overview</a>
+    <a href="/campus/team" class="navitem <%= act === 'team' ? 'active' : '' %>">👥 Team</a>
+    <a href="/campus/account" class="navitem <%= act === 'account' ? 'active' : '' %>">⚙️ My account</a>
+  </div>
+  <% if (cp) { %>
+  <div style="margin-top: auto; padding: 20px 24px 0; border-top: 1px solid #38312A; display: flex; flex-direction: column; line-height: 1.35;">
+    <span style="font-size: 13px; color: #FBF6EE; font-weight: 600;"><%= cp.account.name %></span>
+    <span style="font-size: 12px; color: #A69D89;"><%= cp.college.name %> · <%= cp.account.role === 'principal' ? 'Principal' : 'Staff' %></span>
+  </div>
+  <% } %>
+  <form method="POST" action="/campus/logout" style="padding: 12px 24px 0;">
+    <button type="submit" style="width: 100%; padding: 9px; background: transparent; border: 1px solid #3D342A; color: #C9BEA9; border-radius: 6px; font-size: 12px;">Log out</button>
+  </form>
+</div>
+<nav class="mob-tabs" aria-label="Main">
+  <a href="/campus" class="<%= act === 'groups' ? 'on' : '' %>"><span>🎓</span>Groups</a>
+  <a href="/campus/overview" class="<%= act === 'overview' ? 'on' : '' %>"><span>📊</span>Overview</a>
+  <a href="/campus/team" class="<%= act === 'team' ? 'on' : '' %>"><span>👥</span>Team</a>
+  <a href="/campus/account" class="<%= act === 'account' ? 'on' : '' %>"><span>⚙️</span>Account</a>
+</nav>

@@ -16,7 +16,7 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const db = require('../lib/db');
-const { requireTeacher } = require('../lib/auth');
+const { requireCampus } = require('../lib/campus/auth');
 const { checkAiLimit, recordAiUsage } = require('../lib/usage');
 const { creditsFor } = require('../lib/credits');
 const { getDomain } = require('../lib/campus/domains');
@@ -119,7 +119,7 @@ function staffCtx(req, res) {
 
 // ---------------------------------------------------------------- company finder (staff)
 
-router.get('/campus/cohorts/:id/companies', requireTeacher, (req, res) => {
+router.get('/campus/cohorts/:id/companies', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const jobs = jobsOf(cohort.id);
@@ -143,7 +143,7 @@ router.get('/campus/cohorts/:id/companies', requireTeacher, (req, res) => {
   });
 });
 
-router.post('/campus/cohorts/:id/companies', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/companies', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const here = `/campus/cohorts/${cohort.id}/companies`;
@@ -152,7 +152,7 @@ router.post('/campus/cohorts/:id/companies', requireTeacher, (req, res) => {
 });
 
 // Paste rows from a spreadsheet: name, sector, city, website, fresher roles, hiring months
-router.post('/campus/cohorts/:id/companies/import', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/companies/import', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const here = `/campus/cohorts/${cohort.id}/companies`;
@@ -166,7 +166,7 @@ router.post('/campus/cohorts/:id/companies/import', requireTeacher, (req, res) =
 });
 
 // One click: add the domain's starter list (only names not already listed).
-router.post('/campus/cohorts/:id/companies/starter', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/companies/starter', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const have = new Set(companiesOf(cohort.id).map((c) => c.name.toLowerCase()));
@@ -185,7 +185,7 @@ function getCompanyFor(teacher, id) {
   return cohort ? { company: c, cohort } : null;
 }
 
-router.post('/campus/companies/:id', requireTeacher, (req, res) => {
+router.post('/campus/companies/:id', requireCampus, (req, res) => {
   const found = getCompanyFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const status = COMPANY_STATUS[req.body.status] ? req.body.status : found.company.status;
@@ -193,7 +193,7 @@ router.post('/campus/companies/:id', requireTeacher, (req, res) => {
   res.redirect(`/campus/cohorts/${found.cohort.id}/companies#c${found.company.id}`);
 });
 
-router.post('/campus/companies/:id/delete', requireTeacher, (req, res) => {
+router.post('/campus/companies/:id/delete', requireCampus, (req, res) => {
   const found = getCompanyFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   db.prepare('DELETE FROM campus_companies WHERE id = ?').run(found.company.id);
@@ -202,7 +202,7 @@ router.post('/campus/companies/:id/delete', requireTeacher, (req, res) => {
 
 // ---------------------------------------------------------------- hiring & placements (staff)
 
-router.get('/campus/cohorts/:id/hiring', requireTeacher, async (req, res) => {
+router.get('/campus/cohorts/:id/hiring', requireCampus, async (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const hireLink = `${SITE_ORIGIN}/hire/${hireCodeOf(cohort)}`;
@@ -256,7 +256,7 @@ function getJobFor(teacher, id) {
   return cohort ? { job: j, cohort } : null;
 }
 
-router.post('/campus/jobs/:id/approve', requireTeacher, (req, res) => {
+router.post('/campus/jobs/:id/approve', requireCampus, (req, res) => {
   const found = getJobFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   db.prepare("UPDATE campus_jobs SET status = 'live' WHERE id = ?").run(found.job.id);
@@ -264,7 +264,7 @@ router.post('/campus/jobs/:id/approve', requireTeacher, (req, res) => {
   res.redirect(back(`/campus/cohorts/${found.cohort.id}/hiring`, `Approved ${found.job.role} at ${found.job.company}. Students can now target it — shortlist the best matches below.`, 'ok'));
 });
 
-router.post('/campus/jobs/:id/shortlist', requireTeacher, (req, res) => {
+router.post('/campus/jobs/:id/shortlist', requireCampus, (req, res) => {
   const found = getJobFor(req.teacher, req.params.id);
   if (!found) return res.status(404).send('Not found');
   const ids = [].concat(req.body.student_ids || []).map((n) => parseInt(n, 10)).filter(Boolean);
@@ -278,7 +278,7 @@ router.post('/campus/jobs/:id/shortlist', requireTeacher, (req, res) => {
   res.redirect(back(`/campus/cohorts/${found.cohort.id}/hiring`, n ? `Shortlisted ${n} student${n === 1 ? '' : 's'} for ${found.job.role}. Send the company its shortlist link.` : 'Tick the students to shortlist.', n ? 'ok' : 'error') + `#job${found.job.id}`);
 });
 
-router.post('/campus/shortlist/:id/delete', requireTeacher, (req, res) => {
+router.post('/campus/shortlist/:id/delete', requireCampus, (req, res) => {
   const row = db.prepare('SELECT sl.*, j.cohort_id FROM campus_shortlist sl JOIN campus_jobs j ON j.id = sl.job_id WHERE sl.id = ?').get(req.params.id);
   const cohort = row && getCohortFor(req.teacher, row.cohort_id);
   if (!cohort) return res.status(404).send('Not found');
@@ -286,9 +286,9 @@ router.post('/campus/shortlist/:id/delete', requireTeacher, (req, res) => {
   res.redirect(`/campus/cohorts/${cohort.id}/hiring#job${row.job_id}`);
 });
 
-router.post('/campus/students/:id/placed', requireTeacher, (req, res) => markPlaced(req, res, req.params.id));
+router.post('/campus/students/:id/placed', requireCampus, (req, res) => markPlaced(req, res, req.params.id));
 // The placements form picks the student from a list.
-router.post('/campus/cohorts/:id/placed', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/placed', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const s = db.prepare('SELECT id FROM campus_students WHERE id = ? AND cohort_id = ?').get(req.body.student, cohort.id);
@@ -316,7 +316,7 @@ function markPlaced(req, res, studentId) {
 
 // Placement list in the shape accreditation forms ask for (NAAC criterion
 // 5.2.1 / NIRF placement data) — import into IQAC One or attach as evidence.
-router.get('/campus/cohorts/:id/naac-placements.csv', requireTeacher, (req, res) => {
+router.get('/campus/cohorts/:id/naac-placements.csv', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const rows = db.prepare('SELECT * FROM campus_students WHERE cohort_id = ? AND placed_at IS NOT NULL ORDER BY placed_at').all(cohort.id);
@@ -334,7 +334,7 @@ router.get('/campus/cohorts/:id/naac-placements.csv', requireTeacher, (req, res)
 
 // ---------------------------------------------------------------- settings (staff)
 
-router.get('/campus/cohorts/:id/settings', requireTeacher, (req, res) => {
+router.get('/campus/cohorts/:id/settings', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   res.render('campus_settings', {
@@ -351,7 +351,7 @@ router.get('/campus/cohorts/:id/settings', requireTeacher, (req, res) => {
   });
 });
 
-router.post('/campus/cohorts/:id/settings', requireTeacher, (req, res) => {
+router.post('/campus/cohorts/:id/settings', requireCampus, (req, res) => {
   const cohort = staffCtx(req, res);
   if (!cohort) return;
   const threshold = Math.min(100, Math.max(50, parseInt(req.body.ready_threshold, 10) || cohort.ready_threshold));
