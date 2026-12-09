@@ -52,6 +52,7 @@ jobs:
       - name: Render and post
         env:
           PUBLISH_TIME_IST: ${{ vars.PUBLISH_TIME_IST }}
+          QUIZ_TIME_IST: ${{ vars.QUIZ_TIME_IST }}
           CLASSCOACH_URL: ${{ vars.CLASSCOACH_URL }}
           PROMO_UPLOAD_KEY: ${{ secrets.PROMO_UPLOAD_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}

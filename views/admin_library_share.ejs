@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-direction: column;">
+  <div class="topbar">
+    <div class="crumbs">
+      <a href="/admin" style="font-family: 'Newsreader', serif; font-size: 18px; color: var(--ink); text-decoration: none;">ClassCoach Admin</a>
+      <span style="color: var(--faint);">/ <a href="/admin/library" style="color: var(--faint);">Paper library</a> / Share pack</span>
+    </div>
+  </div>
+  <div class="content" style="max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 18px;">
+    <div class="card" style="padding: 16px 20px; font-size: 14px; line-height: 1.6;">
+      <strong>Post new free papers in teacher groups.</strong> One message per medium, ready to paste. Send each to a few teacher WhatsApp groups, Telegram groups and Facebook teacher groups. Once a day per group is plenty, and only post where sharing resources is allowed. The same message is emailed to you every morning at 8.
+      <div style="margin-top: 8px;">Pages published in the last:
+        <% [24, 72, 168].forEach(function (h) { %><a href="?hours=<%= h %>" style="margin-left: 8px; <%= h === hours ? 'font-weight: 700;' : '' %>"><%= h === 24 ? '24 hours' : h / 24 + ' days' %></a><% }) %>
+      </div>
+    </div>
+    <% if (!pack.length) { %><div class="card" style="padding: 20px;">Nothing was published in this period. Approve pages in the <a href="/admin/library">library</a> first.</div><% } %>
+    <% pack.forEach(function (p, i) { %>
+      <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+        <strong><%= p.medium %> teacher groups · <%= p.count %> new page<%= p.count === 1 ? '' : 's' %></strong>
+        <textarea id="m<%= i %>" rows="12" style="width: 100%; font-size: 13px; padding: 10px; font-family: inherit;"><%= p.whatsapp %></textarea>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('m<%= i %>').value).then(function () { event.target.textContent = 'Copied ✓'; })">Copy</button>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=<%= encodeURIComponent(p.whatsapp) %>">Send on WhatsApp</a>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=<%= encodeURIComponent('https://www.classcoach.in/question-papers') %>&text=<%= encodeURIComponent(p.telegram) %>">Send on Telegram</a>
+          <button type="button" class="btn btn-ghost" onclick="navigator.clipboard.writeText(<%= JSON.stringify(p.facebook) %>).then(function () { window.open('https://www.facebook.com/groups/feed/', '_blank'); })">Copy for Facebook groups</button>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+</body>
+</html>

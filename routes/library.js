@@ -12,6 +12,7 @@
 // Hubs are only indexable once they have at least one published page, so
 // Google never sees an empty list. Plus the admin screens at /admin/library.
 const express = require('express');
+const QRCode = require('qrcode');
 const db = require('../lib/db');
 const L = require('../lib/library');
 const S = require('../lib/syllabus');
@@ -101,7 +102,7 @@ router.get(/^\/question-papers(?:\/(.*))?$/, (req, res, next) => {
   if (segs.length > 4) return next();
   const item = L.getPublished(`/${['question-papers', ...(medium !== 'English' ? [L.mediumSlug(medium)] : []), ...segs].join('/')}`);
   if (!item) return next();
-  return itemPage(req, res, item, crumbs);
+  return itemPage(req, res, item, crumbs).catch(next);
 });
 
 function hub(req, res) {
@@ -213,7 +214,7 @@ function subjectPage(req, res, { cls, subject, medium, crumbs }) {
   });
 }
 
-function itemPage(req, res, item, crumbs, preview) {
+async function itemPage(req, res, item, crumbs, preview) {
   const d = L.describe(item);
   const chapters = S.chaptersFor(item.cls, item.subject);
   const pos = chapters.findIndex((c) => c.slug === item.chapter_slug);
@@ -236,7 +237,13 @@ function itemPage(req, res, item, crumbs, preview) {
     worksheet: `Free printable Class ${item.cls} ${d.subj.name} ${d.chLabel} worksheet: fill in the blanks, true or false, match the following, one-word and short answers, with answers.`
   }[item.kind];
 
+  const pageUrl = `${SITE_ORIGIN}${item.path || ''}`;
+  // Printed copies carry a QR code back to this page (answers, more papers).
+  const qr = await QRCode.toString(`${pageUrl}?utm_source=print&utm_medium=qr`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).catch(() => '');
+  const shareText = `Free ${d.h1.replace(/: /, ' – ')}${item.kind === 'paper' ? ' (printable, with answer key)' : ''}`;
   res.render(`library_${item.kind}`, {
+    qr,
+    share: { text: shareText, url: pageUrl },
     indexable: !preview,
     preview: !!preview,
     canonicalUrl: `${SITE_ORIGIN}${item.path}`,
@@ -255,6 +262,74 @@ function itemPage(req, res, item, crumbs, preview) {
     generator: generatorLink(item.cls, item.subject, S.chapterLabel(d.ch), item.medium)
   });
 }
+
+// ---- Daily quiz Short (shorts-bot/quiz.mjs) -------------------------------------
+// GET  /api/library/short?date=YYYY-MM-DD → the day's MCQ set (same set on re-runs)
+// POST /api/library/short { date, videoId } → remember the YouTube upload
+// Both need x-upload-key = PROMO_UPLOAD_KEY, like the promo video API.
+
+function requireKey(req, res, next) {
+  const crypto = require('crypto');
+  const expected = process.env.PROMO_UPLOAD_KEY;
+  if (!expected) return res.status(503).json({ error: 'PROMO_UPLOAD_KEY is not set' });
+  const a = Buffer.from(String(req.get('x-upload-key') || ''));
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Bad upload key' });
+  next();
+}
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+const shortKey = (date) => `library_short_${date}`;
+const getShort = (date) => {
+  const r = db.prepare('SELECT value FROM app_meta WHERE key = ?').get(shortKey(date));
+  return r ? JSON.parse(r.value) : null;
+};
+const setShort = (date, v) => db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(shortKey(date), JSON.stringify(v));
+
+router.get('/api/library/short', requireKey, (req, res) => {
+  const date = req.query.date;
+  if (!isDate(date)) return res.status(400).json({ error: 'Bad date' });
+  let pick = getShort(date);
+  if (!pick) {
+    // Next MCQ bank not yet used for a Short (board classes first), else start over.
+    const used = new Set(db.prepare("SELECT value FROM app_meta WHERE key LIKE 'library_short_%'").all().map((r) => JSON.parse(r.value).id));
+    const all = db.prepare("SELECT id FROM library_items WHERE status = 'published' AND kind = 'mcq' ORDER BY priority, published_at, id").all().map((r) => r.id);
+    const id = all.find((x) => !used.has(x)) || all[(used.size || 0) % (all.length || 1)];
+    if (!id) return res.json({ date, item: null });
+    pick = { id, videoId: null };
+    setShort(date, pick);
+  }
+  const item = L.getById(pick.id);
+  if (!item || item.status !== 'published') return res.json({ date, item: null });
+  const d = L.describe(item);
+  const paper = L.chapterItems(item.cls, item.subject, item.chapter_slug).papers[0];
+  // Three short questions read best on a phone screen: easy → medium → hard.
+  const qs = item.content.questions
+    .filter((q) => q.text.length <= 170 && q.options.every((o) => o.length <= 60))
+    .sort((a, b) => ['easy', 'medium', 'hard'].indexOf(a.difficulty) - ['easy', 'medium', 'hard'].indexOf(b.difficulty));
+  const pickQs = [qs[0], qs[Math.floor(qs.length / 2)], qs[qs.length - 1]].filter((q, i, a) => q && a.indexOf(q) === i);
+  res.json({
+    date,
+    videoId: pick.videoId,
+    item: {
+      cls: item.cls,
+      subject: d.subj.name,
+      chapter: d.ch.name,
+      chLabel: d.chLabel,
+      mcqUrl: `${SITE_ORIGIN}${item.path}`,
+      paperUrl: paper ? `${SITE_ORIGIN}${paper.path}` : `${SITE_ORIGIN}${item.path}`,
+      questions: pickQs.map((q) => ({ text: q.text, options: q.options, correct: q.correct, explanation: q.explanation }))
+    }
+  });
+});
+
+router.post('/api/library/short', requireKey, express.json(), (req, res) => {
+  const { date, videoId } = req.body || {};
+  if (!isDate(date) || !/^[\w-]{6,20}$/.test(String(videoId || ''))) return res.status(400).json({ error: 'Bad date or videoId' });
+  const pick = getShort(date);
+  if (!pick) return res.status(404).json({ error: 'No Short picked for that date' });
+  setShort(date, { ...pick, videoId });
+  res.json({ ok: true });
+});
 
 // ---- Admin -------------------------------------------------------------------
 
@@ -328,6 +403,11 @@ router.post('/admin/library/action', requireAdminSession, (req, res) => {
   back(req, res, `${n} row(s) updated (${action.replace('_', ' ')}).`);
 });
 
+router.get('/admin/library/share', requireAdminSession, (req, res) => {
+  const hours = [24, 72, 168].includes(parseInt(req.query.hours, 10)) ? parseInt(req.query.hours, 10) : 24;
+  res.render('admin_library_share', { title: 'Share pack — ClassCoach Admin', pack: L.sharePack(hours), hours });
+});
+
 router.post('/admin/library/import-free', requireAdminSession, (req, res) => {
   const n = L.importFreePapers();
   back(req, res, `${n} free paper(s) from the last 30 days added for review.`);
@@ -362,7 +442,7 @@ router.get('/admin/library/:id', requireAdminSession, (req, res, next) => {
   if (item.medium !== 'English') crumbs.push({ name: `${item.medium} medium`, href: base });
   crumbs.push({ name: `Class ${item.cls}`, href: `${base}/class-${item.cls}` });
   crumbs.push({ name: S.SUBJECTS[item.subject].name, href: `${base}/class-${item.cls}/${item.subject}` });
-  itemPage(req, res, item, crumbs, true);
+  itemPage(req, res, item, crumbs, true).catch(next);
 });
 
 module.exports = router;

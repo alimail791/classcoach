@@ -39,6 +39,8 @@
       <% w.short.forEach(function (x) { n++; %><div class="q"><span class="n"><%= n %>.</span><div class="b"><%= x.q %></div><span class="mk">[2-3]</span></div><% }) %>
     </div>
 
+    <%- include('partials/library_share') %>
+
     <details class="card answers" style="padding: 22px;">
       <summary>Answers</summary>
       <% var k = 0; %>

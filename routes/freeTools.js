@@ -156,6 +156,13 @@ router.post('/free-question-paper-generator', async (req, res) => {
   res.redirect(`/free-question-paper-generator/p/${token}`);
 });
 
+// QR printed at the foot of every free paper: brings photocopy readers
+// (other teachers, parents) to the free library.
+let printQr = '';
+QRCode.toString(`${SITE_ORIGIN}/question-papers?utm_source=print&utm_medium=qr&utm_campaign=free-paper`, { type: 'svg', margin: 0 })
+  .then((svg) => (printQr = svg))
+  .catch(() => {});
+
 router.get('/free-question-paper-generator/p/:token', (req, res) => {
   const paper = F.getPaper(req.params.token);
   if (!paper) return res.status(404).send('<p>This free paper has expired (free papers are kept for 30 days). <a href="/free-question-paper-generator">Make a new one</a>.</p>');
@@ -166,7 +173,7 @@ router.get('/free-question-paper-generator/p/:token', (req, res) => {
     view: P.setView(paper, 0),
     showSet: false,
     answerKey,
-    free: { token: req.params.token, answerKey, shared: req.query.shared === '1' }
+    free: { token: req.params.token, answerKey, shared: req.query.shared === '1', qr: printQr }
   });
 });
 

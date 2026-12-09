@@ -93,7 +93,12 @@
     </div>
   <% }) %>
   <div class="end">— End of <%= answerKey ? 'answer key' : 'question paper' %> —</div>
-  <% if (freeP) { %><div style="text-align: center; margin-top: 10px; font-size: 9pt; color: #666; font-family: system-ui, sans-serif;">Made free with ClassCoach · classcoach.in</div><% } %>
+  <% if (freeP) { %>
+  <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; font-size: 9pt; color: #555; font-family: system-ui, sans-serif;">
+    <% if (free.qr) { %><div style="width: 18mm; height: 18mm;"><%- free.qr.replace('<svg ', '<svg width="100%" height="100%" ') %></div><% } %>
+    <div><strong>Made free with ClassCoach · classcoach.in</strong><br>Scan for free chapter-wise question papers with answers.</div>
+  </div>
+  <% } %>
 </div>
 </body>
 </html>

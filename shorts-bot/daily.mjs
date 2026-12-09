@@ -12,6 +12,7 @@ import { chromium } from "playwright-core";
 import { renderPromo } from "./render.mjs";
 import { uploadShort, youtubeConfigured } from "./youtube.mjs";
 import { SCRIPTS, scriptFor } from "./scripts.mjs";
+import { renderQuiz, quizYoutubeMeta } from "./quiz.mjs";
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -83,8 +84,40 @@ async function site(pathname, init = {}) {
   return j;
 }
 
+// Second daily Short: a 3-question chapter quiz from the free question paper
+// library (GET /api/library/short). YouTube only, public at QUIZ_TIME_IST.
+async function dailyQuiz(date) {
+  let item = null, videoId = null;
+  const file = opt("--quiz-file");
+  if (file) item = JSON.parse(await readFile(file, "utf8"));
+  else if (KEY) {
+    try { const j = await site(`/api/library/short?date=${date}`); item = j.item; videoId = j.videoId; }
+    catch (e) { console.error(`Quiz Short: couldn't get today's questions (${e.message})`); return 1; }
+  } else return console.log("Quiz Short skipped: PROMO_UPLOAD_KEY not set."), 0;
+  if (!item || !item.questions || item.questions.length < 2) return console.log("Quiz Short skipped: no published MCQ page in the library yet."), 0;
+  if (videoId && !flag("--force")) return console.log(`Quiz Short for ${date} already uploaded (${videoId}).`), 0;
+  const out = path.join(OUT, `${date}-quiz.mp4`);
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  try { await renderQuiz(browser, item, out, Number(date.slice(-2))); } finally { await browser.close(); }
+  const yt = quizYoutubeMeta(item, "utm_source=youtube&utm_medium=shorts&utm_campaign=daily_quiz");
+  await writeFile(out.replace(/\.mp4$/, ".json"), JSON.stringify({ date, item, youtube: yt }, null, 2));
+  console.log(`Rendered ${path.basename(out)} — Class ${item.cls} ${item.subject}: ${item.chapter}`);
+  if (flag("--no-upload")) return 0;
+  if (!youtubeConfigured()) return console.log("Quiz Short not uploaded: YouTube not connected."), 0;
+  try {
+    const up = await uploadShort(out, { ...yt, publishAt: publishAtIst(date, process.env.QUIZ_TIME_IST || "16:00") });
+    console.log(`Quiz Short uploaded: ${up.url} (${up.privacy}${up.publishAt ? `, goes public ${up.publishAt}` : ""})`);
+    if (KEY) await site("/api/library/short", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date, videoId: up.id }) }).catch((e) => console.warn(`Couldn't record the quiz upload: ${e.message}`));
+    return 0;
+  } catch (e) { console.error(`Quiz Short upload failed: ${e.message}`); return 1; }
+}
+
 async function main() {
   await mkdir(OUT, { recursive: true });
+  if (flag("--quiz-only")) {
+    if (await dailyQuiz(opt("--date") || istToday())) process.exitCode = 1;
+    return;
+  }
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 
   if (flag("--all")) {
@@ -106,7 +139,7 @@ async function main() {
   const caption = reelCaption(s);
   await writeFile(file.replace(/\.mp4$/, ".json"), JSON.stringify({ date, script: s.index + 1, youtube: yt, instagramCaption: caption }, null, 2));
   console.log(`Rendered ${path.basename(file)} — script ${s.index + 1}/${SCRIPTS.length}: ${s.label}`);
-  if (flag("--no-upload")) return console.log("Upload skipped (--no-upload).");
+  if (flag("--no-upload")) { console.log("Upload skipped (--no-upload)."); await dailyQuiz(date); return; }
 
   const publishAt = publishAtIst(date, process.env.PUBLISH_TIME_IST || "18:30");
   let failed = 0;
@@ -138,6 +171,7 @@ async function main() {
       } catch (e) { failed++; console.error(`YouTube upload failed: ${e.message}`); }
     }
   }
+  if (await dailyQuiz(date)) failed++;
   if (failed) process.exitCode = 1;
 }
 
