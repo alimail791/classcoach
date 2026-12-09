@@ -10,6 +10,7 @@
       <span style="font-size: 13px; color: var(--faint);"><%= students.length %> total</span>
     </div>
     <div class="content">
+      <%- include('partials/section_tabs', { here: 'students' }) %>
       <% if (students.length === 0) { %>
         <div class="card" style="padding: 24px; text-align: center; color: var(--muted); font-size: 14px;">No students yet — add them from a class page.</div>
       <% } else { %>

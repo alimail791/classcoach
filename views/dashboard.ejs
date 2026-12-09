@@ -24,6 +24,23 @@
         <div class="flash" style="background: #F5E6D3; border: 1px solid #D8A87C; color: var(--accent-deep);"><%= planName %> plan expires in <%= expiryDays %> day<%= expiryDays === 1 ? '' : 's' %>.</div>
       <% } %>
 
+      <% if (newTeacher) { var nextStep = steps.find(function (s) { return !s.done; }); %>
+        <div class="card" style="padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; border-color: #D8A87C; background: var(--accent-tint);">
+          <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline;">
+            <h2 style="font-size: 18px; margin: 0;">Get started: your first test in 5 minutes</h2>
+            <span style="font-size: 13px; color: var(--muted);"><%= steps.filter(function (s) { return s.done; }).length %> of <%= steps.length %> done</span>
+          </div>
+          <% steps.forEach(function (s, i) { var isNext = s === nextStep; %>
+            <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; <%= s.done ? 'opacity: .6;' : '' %>">
+              <span style="flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; <%= s.done ? 'background: #15803D; color: #fff;' : isNext ? 'background: var(--accent); color: #FBF6EE;' : 'background: #fff; color: var(--muted); border: 1px solid var(--line);' %>"><%= s.done ? '✓' : i + 1 %></span>
+              <span style="flex: 1; min-width: 200px; font-size: 14px;"><strong style="color: var(--ink);"><%= s.label %></strong><% if (isNext) { %><br><span style="color: var(--muted);"><%= s.hint %></span><% } %></span>
+              <% if (isNext) { %><a href="<%= s.href %>" class="btn btn-primary" style="padding: 9px 16px;"><%= s.cta %> →</a><% } %>
+            </div>
+          <% }) %>
+          <span style="font-size: 12px; color: var(--muted);">Need a paper on paper instead? <a href="/papers">Printed papers &amp; OMR</a> · Stuck? <a href="https://wa.me/919443424064?text=Hi%2C%20I%20need%20help%20setting%20up%20ClassCoach" target="_blank" rel="noopener">WhatsApp us</a></span>
+        </div>
+      <% } %>
+
       <%- include('partials/notifications', { notifications: notifications, unreadCount: unreadCount, markReadAction: '/notifications/mark-read' }) %>
 
       <% if (typeof pushEnabled !== 'undefined' && pushEnabled) { %>
@@ -79,7 +96,7 @@
         <% } %>
       </div>
 
-      <div class="card" style="padding: 24px; max-width: 480px;">
+      <div class="card" id="new-class" style="padding: 24px; max-width: 480px;">
         <h2 style="font-size: 16px; margin-bottom: 14px;">Create a new class</h2>
         <form method="POST" action="/batches" style="display: flex; flex-direction: column; gap: 14px;">
           <div class="field"><label>Class name</label><input name="name" placeholder="Class 11 · Batch A" required></div>
@@ -155,6 +172,7 @@
 
       </div>
 
+      <% if (!newTeacher) { %>
       <!-- YNEET FOR STUDENTS (see /yneet) -->
       <a href="/yneet" class="card" style="padding: 18px 24px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; text-decoration: none; color: inherit;">
         <span style="display: flex; flex-direction: column; gap: 4px;">
@@ -210,6 +228,7 @@
         </div>
       </div>
 
+      <% } %>
     </div>
   </div>
 </div>

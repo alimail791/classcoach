@@ -126,3 +126,7 @@ table.plain td { padding: 14px 20px; border-bottom: 1px solid #F3ECDF; font-size
   .grid-5 { grid-template-columns: 1fr 1fr; gap: 12px; }
   .grid-5 .stat-card { padding: 16px; }
 }
+
+/* Sidebar "More tools" group */
+.navmore > summary::-webkit-details-marker { display: none; }
+.navmore[open] > summary { color: #FBF6EE; }

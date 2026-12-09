@@ -142,13 +142,26 @@ router.get('/dashboard', requireTeacher, (req, res) => {
   // Refer & earn nudge: shown at most once per calendar day (IST), tracked
   // server-side so it's once a day across devices, not once per browser.
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  const showReferralPopup = req.teacher.last_referral_popup_on !== today;
+  // New teachers see one thing: make and share their first test. Offers and
+  // cross-promotions wait until their students have taken a test.
+  const testCount = db.prepare('SELECT COUNT(*) AS c FROM tests WHERE teacher_id = ?').get(req.teacher.id).c;
+  const studentCount = batches.reduce((s, b) => s + (b.studentCount || 0), 0);
+  const newTeacher = reportsSent === 0;
+  const steps = [
+    { done: batches.length > 0, label: 'Create your class', hint: 'Name it after your batch, e.g. "Class 10 Science, evening".', href: '#new-class', cta: 'Create a class' },
+    { done: testCount > 0, label: 'Make your first test', hint: 'From a chapter name, a PDF or a textbook photo. About a minute.', href: batches.length ? `/batches/${batches[0].id}/tests/new` : '#new-class', cta: 'Make a test' },
+    { done: studentCount > 0 || publishedTests.length > 0, label: 'Send it to your students', hint: 'Publish the test and share the link on WhatsApp. Students open it on any phone, no app.', href: '/tests', cta: 'Publish & share' },
+    { done: reportsSent > 0, label: 'See the results', hint: 'Marks appear the moment they submit, with each student\'s weak chapters.', href: '/reports', cta: 'Open results' }
+  ];
+  const showReferralPopup = !newTeacher && req.teacher.last_referral_popup_on !== today;
   if (showReferralPopup) {
     db.prepare('UPDATE teachers SET last_referral_popup_on = ? WHERE id = ?').run(today, req.teacher.id);
   }
 
   res.render('dashboard', {
     showReferralPopup,
+    newTeacher,
+    steps,
     teacher: req.teacher,
     institute: instituteFor(req.teacher),
     batches,

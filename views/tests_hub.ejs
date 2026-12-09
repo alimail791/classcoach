@@ -10,6 +10,7 @@
       <span style="font-size: 13px; color: var(--faint);"><%= tests.length %> total</span>
     </div>
     <div class="content">
+      <%- include('partials/section_tabs', { here: 'tests' }) %>
       <form method="GET" action="/tests" style="display: flex; gap: 10px; max-width: 420px;">
         <input type="text" name="q" value="<%= q %>" placeholder="Search by title or chapter..." style="flex: 1; padding: 11px 14px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px;">
         <button type="submit" class="btn btn-ghost">Search</button>

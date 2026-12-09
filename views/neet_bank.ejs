@@ -7,6 +7,7 @@
   <div class="main">
     <div class="topbar"><h1 style="font-size: 17px;">NEET Test Builder</h1></div>
     <div class="content">
+      <%- include('partials/section_tabs', { here: 'neetbank' }) %>
       <p style="margin:0;font-size:14px;color:var(--muted);max-width:640px;line-height:1.6;">Pick chapters, choose how many questions, and ClassCoach builds a ready-to-share test from the NEET bank (previous-year questions included). You can review it, remove any question, then publish to your batch.</p>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <% if (!batches.length) { %><div class="flash flash-error">You need a batch first — <a href="/classes">create one in Classes &amp; Batches</a>.</div><% } %>

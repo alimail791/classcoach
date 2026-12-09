@@ -3,31 +3,32 @@
     <%- include('logo', { size: 30 }) %>
     <span class="word">ClassCoach</span>
   </div>
+  <%
+    var TESTS = ['tests', 'papers', 'bank', 'neetbank'];
+    var PEOPLE = ['students', 'reports', 'compare'];
+    var MORE = ['widgets', 'fees', 'testmandi', 'yneet', 'career', 'help'];
+  %>
   <div class="navlist">
     <a href="/dashboard" class="navitem <%= active === 'dashboard' ? 'active' : '' %>">⌂ Dashboard</a>
     <% if (teacher.institute_id && teacher.institute_role === 'owner') { %>
     <a href="/institute" class="navitem <%= active === 'institute' ? 'active' : '' %>">🏢 Institute</a>
     <% } %>
     <a href="/classes" class="navitem <%= active === 'classes' ? 'active' : '' %>">🏫 Classes &amp; Batches</a>
-    <a href="/tests" class="navitem <%= active === 'tests' ? 'active' : '' %>">📝 Tests &amp; Worksheets</a>
-    <% if (typeof neetJeeEnabled !== 'undefined' && neetJeeEnabled && teacher.exam_track === 'neet_jee') { %>
-    <a href="/neet-bank" class="navitem <%= active === 'neetbank' ? 'active' : '' %>">🎯 NEET Test Builder</a>
-    <% } %>
-    <a href="/widgets" class="navitem <%= active === 'widgets' ? 'active' : '' %>">🧩 Widgets &amp; listing</a>
-    <a href="/fees" class="navitem <%= active === 'fees' ? 'active' : '' %>">💰 Fees</a>
-    <a href="/testmandi" class="navitem <%= active === 'testmandi' ? 'active' : '' %>">🛒 Sell &amp; find on TestMandi</a>
-    <a href="/yneet" class="navitem <%= active === 'yneet' ? 'active' : '' %>">🩺 YNeet for students</a>
-    <a href="/papers" class="navitem <%= active === 'papers' ? 'active' : '' %>">🖨️ Question Papers</a>
+    <a href="/tests" class="navitem <%= TESTS.indexOf(active) >= 0 ? 'active' : '' %>">📝 Tests &amp; Papers</a>
     <a href="/live" class="navitem <%= active === 'live' ? 'active' : '' %>">⚡ Live Quiz</a>
-    <a href="/career" class="navitem <%= active === 'career' ? 'active' : '' %>">🧭 Career Test</a>
-    <a href="https://campus.classcoach.in/" target="_blank" rel="noopener" class="navitem">🎓 CampusOne for colleges ↗</a>
-    <a href="/question-bank" class="navitem <%= active === 'bank' ? 'active' : '' %>">🗂️ Question Bank</a>
-    <a href="/reports" class="navitem <%= active === 'reports' ? 'active' : '' %>">📊 Reports</a>
-    <a href="/students" class="navitem <%= active === 'students' ? 'active' : '' %>">👥 Students</a>
-    <a href="/compare" class="navitem <%= active === 'compare' ? 'active' : '' %>">📈 Compare Classes</a>
+    <a href="/students" class="navitem <%= PEOPLE.indexOf(active) >= 0 ? 'active' : '' %>">👥 Students &amp; Reports</a>
     <a href="/upgrade" class="navitem <%= active === 'upgrade' ? 'active' : '' %>">💳 Upgrade</a>
     <a href="/settings" class="navitem <%= active === 'settings' ? 'active' : '' %>">⚙️ Settings</a>
-    <a href="/help" class="navitem <%= active === 'help' ? 'active' : '' %>">❓ Help</a>
+    <details class="navmore" <%= MORE.indexOf(active) >= 0 ? 'open' : '' %> style="margin-top: 10px; border-top: 1px solid #38312A; padding-top: 8px;">
+      <summary class="navitem" style="cursor: pointer; list-style: none; color: #A69D89; font-size: 13px;">➕ More tools</summary>
+      <a href="/widgets" class="navitem <%= active === 'widgets' ? 'active' : '' %>">🧩 Widgets &amp; listing</a>
+      <a href="/fees" class="navitem <%= active === 'fees' ? 'active' : '' %>">💰 Fees</a>
+      <a href="/testmandi" class="navitem <%= active === 'testmandi' ? 'active' : '' %>">🛒 Sell &amp; find on TestMandi</a>
+      <a href="/yneet" class="navitem <%= active === 'yneet' ? 'active' : '' %>">🩺 YNeet for students</a>
+      <a href="/career" class="navitem <%= active === 'career' ? 'active' : '' %>">🧭 Career Test</a>
+      <a href="https://campus.classcoach.in/" target="_blank" rel="noopener" class="navitem">🎓 CampusOne for colleges ↗</a>
+      <a href="/help" class="navitem <%= active === 'help' ? 'active' : '' %>">❓ Help</a>
+    </details>
   </div>
   <div style="margin-top: auto; padding: 20px 24px 0; border-top: 1px solid #38312A; margin-top: 20px; padding-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
     <div style="display: flex; flex-direction: column; line-height: 1.3;">
@@ -44,9 +45,9 @@
 <div class="mob-backdrop" id="cc-mob-backdrop" onclick="document.body.classList.remove('mob-menu-open')"></div>
 <nav class="mob-tabs" aria-label="Main">
   <a href="/dashboard" class="<%= active === 'dashboard' ? 'on' : '' %>"><span>⌂</span>Home</a>
-  <a href="/tests" class="<%= active === 'tests' ? 'on' : '' %>"><span>📝</span>Tests</a>
-  <a href="/papers" class="<%= active === 'papers' ? 'on' : '' %>"><span>📷</span>Papers &amp; OMR</a>
+  <a href="/tests" class="<%= TESTS.indexOf(active) >= 0 ? 'on' : '' %>"><span>📝</span>Tests &amp; Papers</a>
   <a href="/live" class="<%= active === 'live' ? 'on' : '' %>"><span>⚡</span>Live quiz</a>
+  <a href="/students" class="<%= PEOPLE.indexOf(active) >= 0 ? 'on' : '' %>"><span>👥</span>Students</a>
   <button type="button" onclick="document.body.classList.toggle('mob-menu-open')"><span>☰</span>More</button>
 </nav>
 

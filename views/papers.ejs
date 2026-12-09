@@ -7,6 +7,7 @@
   <div class="main">
     <div class="topbar"><h1 style="font-size: 17px;">Question Paper Generator</h1></div>
     <div class="content">
+      <%- include('partials/section_tabs', { here: 'papers' }) %>
       <p style="margin:0;font-size:14px;color:var(--muted);max-width:720px;line-height:1.6;">
         Set the sections and marks, pick chapters, and ClassCoach builds a print-ready paper with your school header and an answer key — in up to 4 shuffled sets (A/B/C/D) to stop copying.
         Questions come from your question bank first<% if (bankIndex) { %> and the NEET bank<% } %>, which is free. AI writes only the missing questions (<%= featureCredits.paper %> credits + 1 per 10 questions).

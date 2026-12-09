@@ -9,6 +9,7 @@
       <h1 style="font-size: 17px;">Compare classes</h1>
     </div>
     <div class="content">
+      <%- include('partials/section_tabs', { here: 'compare' }) %>
       <% if (batches.length === 0) { %>
         <div class="card" style="padding: 24px; text-align: center; color: var(--muted); font-size: 14px;">Create at least one class to see comparisons here.</div>
       <% } else { %>

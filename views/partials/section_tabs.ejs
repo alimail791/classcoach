@@ -1,0 +1,11 @@
+<%# Tabs that join related pages under one menu item (sidebar "Tests & Papers" and "Students & Reports"). %>
+<% var grp = ['tests', 'papers', 'bank', 'neetbank'].indexOf(here) >= 0 ? 'tests' : 'people';
+   var tabs = grp === 'tests'
+     ? [['tests', '/tests', 'Online tests & worksheets'], ['papers', '/papers', 'Printed papers & OMR'], ['bank', '/question-bank', 'My question bank']]
+         .concat(typeof neetJeeEnabled !== 'undefined' && neetJeeEnabled && typeof teacher !== 'undefined' && teacher && teacher.exam_track === 'neet_jee' ? [['neetbank', '/neet-bank', 'NEET / JEE builder']] : [])
+     : [['students', '/students', 'Students'], ['reports', '/reports', 'Reports'], ['compare', '/compare', 'Compare classes']]; %>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 4px;">
+  <% tabs.forEach(function (t) { %>
+    <a href="<%= t[1] %>" style="padding: 7px 14px; border-radius: 100px; font-size: 13px; font-weight: 600; text-decoration: none; <%= t[0] === here ? 'background: var(--ink); color: #FBF6EE;' : 'background: #fff; color: var(--muted); border: 1px solid var(--line);' %>"><%= t[2] %></a>
+  <% }) %>
+</div>
