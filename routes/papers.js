@@ -154,7 +154,9 @@ router.get('/papers/:id', requireTeacher, (req, res) => {
   const view = P.setView(paper, 0);
   const batches = db.prepare('SELECT id, name FROM batches WHERE teacher_id = ? ORDER BY name').all(req.teacher.id);
   const libRow = db.prepare("SELECT status, path FROM library_items WHERE source = 'teacher' AND json_extract(meta_json, '$.token') = ?").get(`paper-${paper.id}`);
-  res.render('paper_view', { teacher: req.teacher, paper, view, batches, letters: P.SET_LETTERS.slice(0, paper.sets), omrEnabled: view.key.length > 0 && view.key.length <= 125, notice: req.query.notice || null, error: req.query.error || null, libShare: libRow || null });
+  const netRoutes = require('./network');
+  const tmSell = { on: require('../lib/network').testmandiOn(), listing: netRoutes.paperListing(paper.id), blocked: netRoutes.paperSellBlock(paper) };
+  res.render('paper_view', { teacher: req.teacher, paper, view, batches, letters: P.SET_LETTERS.slice(0, paper.sets), omrEnabled: view.key.length > 0 && view.key.length <= 125, notice: req.query.notice || null, error: req.query.error || null, libShare: libRow || null, tmSell });
 });
 
 // Teacher shares one of their own papers with the free question paper library

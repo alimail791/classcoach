@@ -47,6 +47,22 @@
         </div>
       </div>
 
+      <% if (typeof tmSell !== 'undefined' && tmSell.on) { %>
+      <div class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+        <strong style="font-size:14px;">Sell this paper on TestMandi</strong>
+        <span style="font-size:13px;color:var(--muted);line-height:1.5;">Other teachers can buy it as a printable PDF with the answer key (your school name is left out). You keep 80% of each sale. TestMandi is our teaching-resources marketplace.</span>
+        <% if (tmSell.listing) { %><span style="font-size:13px;">On sale at ₹<%= tmSell.listing.price %>: <a href="<%= tmSell.listing.url %>" target="_blank" rel="noopener">see it on TestMandi</a>. Edited the paper? Send it again below to update the PDF.</span><% } %>
+        <% if (tmSell.blocked) { %><span style="font-size:13px;color:var(--faint);"><%= tmSell.blocked %></span>
+        <% } else { %>
+        <form method="POST" action="/papers/<%= paper.id %>/sell-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;">
+          <label>Price ₹ <input name="price" type="number" min="9" max="999" value="<%= tmSell.listing ? tmSell.listing.price : 29 %>" style="width:80px;padding:6px;border:1px solid var(--line);border-radius:6px;"></label>
+          <label><input type="checkbox" name="own_work" value="1" required> This paper is my own work (not copied from a book or another site)</label>
+          <button class="btn btn-dark" style="padding:8px 14px;"><%= tmSell.listing ? 'Update on TestMandi' : 'Put on sale' %></button>
+        </form>
+        <% } %>
+      </div>
+      <% } %>
+
       <div class="card" style="padding:16px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px;">
         <div style="flex:1;min-width:240px;font-size:13px;color:var(--muted);line-height:1.5;">
           <strong style="color:var(--ink);font-size:14px;">Share with other teachers</strong><br>

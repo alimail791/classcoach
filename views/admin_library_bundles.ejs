@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: title }) %></head>
+<body>
+<div style="min-height: 100vh; display: flex; flex-direction: column;">
+  <div class="topbar">
+    <div class="crumbs">
+      <a href="/admin" style="font-family: 'Newsreader', serif; font-size: 18px; color: var(--ink); text-decoration: none;">ClassCoach Admin</a>
+      <span style="color: var(--faint);">/ <a href="/admin/library" style="color: var(--faint);">Paper library</a> / Bundles on TestMandi</span>
+    </div>
+  </div>
+  <div class="content" style="max-width: 980px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px;">
+    <% if (notice) { %><div class="flash flash-ok"><%= notice %></div><% } %>
+    <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+    <div class="card" style="padding: 16px 20px; font-size: 14px; line-height: 1.6;">
+      <strong>Sell one printable PDF per class and subject on TestMandi.</strong> Each pack has every published English chapter of that subject: question paper + answer key, MCQs with answers and worksheet with answers. It's sold by the official seller <strong><%= seller %></strong>, and the free chapter pages stay free. When more chapters go live, press <em>Update</em> to replace the PDF. Buyers who already paid get the new file too.
+      <% if (!on) { %><div style="color: #B42318; margin-top: 6px;">The TestMandi link is switched off (TESTMANDI_NETWORK_KEY is not set).</div><% } %>
+    </div>
+    <% if (!rows.length) { %><div class="card" style="padding: 20px;">No published library pages yet. Approve some in the <a href="/admin/library">library</a> first.</div><% } %>
+    <% rows.forEach(function (r) { var s = r.state; var stale = s && (s.items !== r.items); %>
+      <form method="post" action="/admin/library/bundles/<%= r.cls %>/<%= r.subject %>" class="card" style="padding: 14px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px;">
+        <div style="flex: 1; min-width: 260px;">
+          <strong>Class <%= r.cls %> <%= r.name %></strong> · <%= r.chapters %> of <%= r.total %> chapters · <%= r.items %> pages ready
+          <br><span style="font-size: 13px; color: <%= stale ? '#B45309' : 'var(--muted)' %>;">
+            <% if (!s) { %>Not on TestMandi yet<% } else { %>On sale at ₹<%= s.price %> (<%= s.chapters %> chapters, <%= s.pages %> PDF pages) · <a href="<%= s.url %>" target="_blank" rel="noopener">view</a><%= stale ? ' · new pages since, press Update' : '' %><% } %>
+          </span>
+        </div>
+        <label>₹ <input name="price" type="number" min="9" max="9999" value="<%= s ? s.price : (r.cls >= 11 ? 149 : 99) %>" style="width: 80px; padding: 6px;"></label>
+        <button class="btn <%= s ? 'btn-ghost' : 'btn-primary' %>" <%= on ? '' : 'disabled' %> onclick="this.textContent='Making the PDF…'"><%= s ? 'Update' : 'Put on sale' %></button>
+      </form>
+    <% }) %>
+  </div>
+</div>
+</body>
+</html>

@@ -17,6 +17,18 @@
   <a href="<%= subjectHref %>" style="color: var(--muted);">All Class <%= item.cls %> <%= d.subj.name %> chapters</a>
   <span><% if (next) { %><a href="<%= next.href %>" style="color: var(--accent-deep);"><%= next.label %> →</a><% } %></span>
 </div>
+<% if (typeof tmTests !== 'undefined' && tmTests.length) { %>
+<div class="card no-print" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+  <h2 style="font-size: 18px;">Timed practice tests for <%= tmTests.some(function (t) { return t.category === 'NEET' || t.category === 'JEE Main'; }) ? 'NEET / JEE' : 'board exams' %></h2>
+  <p style="font-size: 14px; color: var(--muted); margin: 0;">On TestMandi, our test marketplace: take a timed online test and get your score with a topic-wise breakdown.</p>
+  <% tmTests.forEach(function (t) { %>
+    <a href="<%= t.url %>" target="_blank" rel="noopener" style="display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 15px;">
+      <span><%= t.title %><br><span style="font-size: 13px; color: var(--faint);"><%= t.category %> · <%= t.questions %> questions · <%= t.minutes %> min</span></span>
+      <span style="font-weight: 700; color: <%= t.price ? 'var(--ink)' : '#15803D' %>; white-space: nowrap;"><%= t.price ? '₹' + t.price : 'Free' %> →</span>
+    </a>
+  <% }) %>
+</div>
+<% } %>
 <div class="card cta no-print">
   <p><strong>Need a different paper for this chapter?</strong> The free AI generator writes a new one with an answer key in about a minute, in English or 12 Indian languages.</p>
   <a href="<%= generator %>" class="btn btn-ghost">Make a new paper</a>

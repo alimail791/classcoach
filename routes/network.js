@@ -283,4 +283,75 @@ router.post('/tests/:id/sell', requireTeacher, async (req, res, next) => {
   }
 });
 
+/* ------------------------------------------------------------------ */
+/* Sell a question paper as a printable PDF (TestMandi resource)       */
+/* ------------------------------------------------------------------ */
+const P = require('../lib/papers');
+const PDF = require('../lib/paperPdf');
+const paperListing = (id) => {
+  const r = db.prepare('SELECT value FROM app_meta WHERE key = ?').get(`tm_paper_${id}`);
+  return r ? JSON.parse(r.value) : null;
+};
+// Why a paper can't be sold, or null if it can.
+function paperSellBlock(paper) {
+  if (paper.header && paper.header.fromLibrary) return 'This paper was copied from the free question paper library, so it can\'t be sold.';
+  const sections = JSON.parse(paper.sections_json || '[]');
+  const n = sections.reduce((a, s) => a + s.questions.length, 0);
+  if (n < 10) return 'A paper needs at least 10 questions to be sold.';
+  if (!PDF.printable(PDF.sectionsText(sections))) return 'Selling as a PDF works for English papers for now.';
+  return null;
+}
+
+router.post('/papers/:id/sell-print', requireTeacher, async (req, res, next) => {
+  const back = (key, msg) => res.redirect(`/papers/${req.params.id}?${key}=${encodeURIComponent(msg)}`);
+  try {
+    const paper = P.getPaper(req.teacher.id, req.params.id);
+    if (!paper) return res.status(404).send('Paper not found');
+    const price = Math.round(Number(req.body.price));
+    if (!net.testmandiOn()) return back('error', 'Selling on TestMandi is not switched on yet. Please try again later.');
+    if (!req.teacher.email_verified) return back('error', 'Verify your email in Settings first: your TestMandi seller account uses the same email.');
+    if (req.body.own_work !== '1') return back('error', 'Please confirm this paper is your own work (not copied from a book or another site).');
+    if (!(price >= 9 && price <= 999)) return back('error', 'Set a price between ₹9 and ₹999.');
+    const blocked = paperSellBlock(paper);
+    if (blocked) return back('error', blocked);
+    const header = { ...paper.header, school: '' };
+    const sections = JSON.parse(paper.sections_json);
+    const cls = parseInt(String(header.className || '').replace(/\D+/g, ''), 10) || null;
+    const { pdf, pages } = await PDF.paperPdf({ title: paper.title, header, sections, footer: `${req.teacher.name} · sold on TestMandi · made with ClassCoach` });
+    const count = sections.reduce((a, s) => a + s.questions.length, 0);
+    try {
+      if (!req.teacher.testmandi_seller) {
+        await net.tmSeller(req.teacher);
+        db.prepare('UPDATE teachers SET testmandi_seller = 1 WHERE id = ?').run(req.teacher.id);
+      }
+      const d = await net.tmPublishResource({
+        sellerEmail: req.teacher.email,
+        ref: `paper:${paper.id}`,
+        title: paper.title,
+        description: `Printable question paper with answer key (${count} questions, ${pages} A4 pages, PDF)${header.subject ? ` for ${cls ? `Class ${cls} ` : ''}${header.subject}` : ''}. Sections: ${sections.map((s) => `${s.questions.length} ${s.title.toLowerCase()}`).join(', ')}. Set by ${req.teacher.name}.`,
+        resourceType: 'Question bank',
+        grade: cls ? net.tmGrade(cls) : 'Class 9-10',
+        subject: header.subject || '',
+        category: cls === 10 ? 'Class 10 Boards' : cls === 12 ? 'Class 12 Boards' : '',
+        language: 'English',
+        tags: [header.subject, cls && `Class ${cls}`, 'Question paper', 'Answer key'].filter(Boolean),
+        pages,
+        price,
+        fileName: `${paper.title}.pdf`,
+        pdfBase64: pdf.toString('base64'),
+      });
+      db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`tm_paper_${paper.id}`, JSON.stringify({ url: d.url, price, at: new Date().toISOString() }));
+      return back('notice', d.created
+        ? `Your paper is on sale on TestMandi at ${inr(price)}. You keep 80% of each sale. Check your email to set your TestMandi password and add bank details for payouts.`
+        : 'Your paper was updated on TestMandi.');
+    } catch (e) {
+      return back('error', friendly(e, 'TestMandi'));
+    }
+  } catch (e) {
+    next(e);
+  }
+});
+
 module.exports = router;
+module.exports.paperListing = paperListing;
+module.exports.paperSellBlock = paperSellBlock;

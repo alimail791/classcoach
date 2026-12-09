@@ -42,7 +42,7 @@ function mediumWord(medium) {
 // ---- "Use this paper in ClassCoach" ----------------------------------------
 
 function copyToTeacher(teacherId, item) {
-  const header = { ...item.content.header };
+  const header = { ...item.content.header, fromLibrary: item.id };
   delete header.language;
   const title = `${L.describe(item).chLabel} · Class ${item.cls} ${(S.SUBJECTS[item.subject] || {}).name || ''}`.slice(0, 200);
   return db
@@ -240,9 +240,11 @@ async function itemPage(req, res, item, crumbs, preview) {
   const pageUrl = `${SITE_ORIGIN}${item.path || ''}`;
   // Printed copies carry a QR code back to this page (answers, more papers).
   const qr = await QRCode.toString(`${pageUrl}?utm_source=print&utm_medium=qr`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).catch(() => '');
+  const tmTests = await L.testmandiTests(item).catch(() => []);
   const shareText = `Free ${d.h1.replace(/: /, ' – ')}${item.kind === 'paper' ? ' (printable, with answer key)' : ''}`;
   res.render(`library_${item.kind}`, {
     qr,
+    tmTests,
     share: { text: shareText, url: pageUrl },
     indexable: !preview,
     preview: !!preview,
@@ -406,6 +408,104 @@ router.post('/admin/library/action', requireAdminSession, (req, res) => {
 router.get('/admin/library/share', requireAdminSession, (req, res) => {
   const hours = [24, 72, 168].includes(parseInt(req.query.hours, 10)) ? parseInt(req.query.hours, 10) : 24;
   res.render('admin_library_share', { title: 'Share pack — ClassCoach Admin', pack: L.sharePack(hours), hours });
+});
+
+// ---- Library bundles on TestMandi ---------------------------------------------
+// One printable PDF per class + subject (all published English chapter papers,
+// MCQ banks and worksheets, with answers), sold on TestMandi by the official
+// "Raise" seller. The free pages stay free; the bundle sells convenience.
+const OFFICIAL_SELLER = () => process.env.TESTMANDI_OFFICIAL_SELLER || 'raiseacademy999@gmail.com';
+const bundleKey = (cls, subject) => `tm_bundle_${cls}-${subject}`;
+const bundleState = (cls, subject) => {
+  const r = db.prepare('SELECT value FROM app_meta WHERE key = ?').get(bundleKey(cls, subject));
+  return r ? JSON.parse(r.value) : null;
+};
+function bundleChapters(cls, subject) {
+  const rows = db
+    .prepare("SELECT * FROM library_items WHERE status = 'published' AND medium = 'English' AND variant = 1 AND cls = ? AND subject = ?")
+    .all(cls, subject);
+  return S.chaptersFor(cls, subject)
+    .map((ch) => {
+      const of = (kind) => {
+        const r = rows.find((x) => x.chapter_slug === ch.slug && x.kind === kind);
+        return r ? JSON.parse(r.content_json) : null;
+      };
+      return { label: S.chapterLabel(ch), paper: of('paper'), mcq: of('mcq'), worksheet: of('worksheet') };
+    })
+    .filter((c) => c.paper || c.mcq || c.worksheet);
+}
+
+router.get('/admin/library/bundles', requireAdminSession, (req, res) => {
+  const net = require('../lib/network');
+  const rows = [];
+  S.CLASSES.forEach((cls) =>
+    S.subjectsFor(cls).forEach((subject) => {
+      const chapters = bundleChapters(cls, subject);
+      if (!chapters.length) return;
+      const items = chapters.reduce((a, c) => a + !!c.paper + !!c.mcq + !!c.worksheet, 0);
+      rows.push({ cls, subject, name: S.SUBJECTS[subject].name, total: S.chaptersFor(cls, subject).length, chapters: chapters.length, items, state: bundleState(cls, subject) });
+    })
+  );
+  res.render('admin_library_bundles', { title: 'Bundles on TestMandi — ClassCoach Admin', rows, on: net.testmandiOn(), seller: OFFICIAL_SELLER(), notice: req.query.notice || '', error: req.query.error || '' });
+});
+
+router.post('/admin/library/bundles/:cls/:subject', requireAdminSession, async (req, res) => {
+  const net = require('../lib/network');
+  const PDF = require('../lib/paperPdf');
+  const cls = parseInt(req.params.cls, 10);
+  const subject = req.params.subject;
+  const go = (k, m) => res.redirect(`/admin/library/bundles?${k}=${encodeURIComponent(m)}`);
+  if (!S.subjectsFor(cls).includes(subject)) return go('error', 'Unknown class or subject.');
+  const price = Math.round(Number(req.body.price));
+  if (!(price >= 9 && price <= 9999)) return go('error', 'Price must be between ₹9 and ₹9,999.');
+  if (!net.testmandiOn()) return go('error', 'TestMandi link is not switched on (TESTMANDI_NETWORK_KEY).');
+  const chapters = bundleChapters(cls, subject);
+  if (!chapters.length) return go('error', 'Nothing published for this subject yet.');
+  const subj = S.SUBJECTS[subject].name;
+  const total = S.chaptersFor(cls, subject).length;
+  const complete = chapters.length === total;
+  const title = `Class ${cls} ${subj}: ${complete ? 'All ' + total : chapters.length} Chapter-wise Question Papers, MCQs & Worksheets (with Answers)`;
+  try {
+    const { pdf, pages } = await PDF.bundlePdf({
+      title: `Class ${cls} ${subj}`,
+      subtitle: `Chapter-wise question papers, MCQs and worksheets with answer keys · ${chapters.length} of ${total} chapters`,
+      chapters,
+      note: 'Single chapters are free to view on classcoach.in/question-papers. This pack puts them all in one printable PDF with answer keys, ready for class tests, homework and revision.',
+      footer: `Class ${cls} ${subj} chapter-wise pack · Raise Academy · classcoach.in`
+    });
+    const seller = OFFICIAL_SELLER();
+    await net.tmSeller({ email: seller, name: 'Raise', phone: '', dir_display_name: 'Raise', email_verified: 1 });
+    const d = await net.tmPublishResource({
+      sellerEmail: seller,
+      ref: `bundle:${cls}-${subject}`,
+      title: title.slice(0, 140),
+      description: [
+        `One printable PDF (${pages} A4 pages) for Class ${cls} ${subj} teachers and students: for each chapter, a question paper with answer key and marking points, an MCQ practice set with answers and explanations, and a worksheet (fill in the blanks, true/false, match the following, short answers) with answers.`,
+        '',
+        `Chapters (${chapters.length} of ${total}): ${chapters.map((c) => c.label).join('; ')}.`,
+        '',
+        'Preview any chapter free at classcoach.in/question-papers before you buy.'
+      ].join('\n'),
+      resourceType: 'Question bank',
+      grade: net.tmGrade(cls),
+      subject: subj,
+      category: cls === 10 ? 'Class 10 Boards' : cls === 12 ? 'Class 12 Boards' : '',
+      language: 'English',
+      tags: [`Class ${cls}`, subj, 'Question papers', 'MCQ', 'Worksheets', 'CBSE'],
+      pages,
+      price,
+      fileName: `Class ${cls} ${subj} chapter-wise pack.pdf`,
+      pdfBase64: pdf.toString('base64')
+    });
+    db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
+      bundleKey(cls, subject),
+      JSON.stringify({ url: d.url, price, chapters: chapters.length, items: chapters.reduce((a, c) => a + !!c.paper + !!c.mcq + !!c.worksheet, 0), pages, at: new Date().toISOString() })
+    );
+    go('notice', `Class ${cls} ${subj} bundle ${d.created ? 'is on sale' : 'updated'} on TestMandi at ₹${price} (${pages} pages).`);
+  } catch (e) {
+    console.error('[Library] bundle failed:', e.message);
+    go('error', e.status && e.status < 500 ? `TestMandi: ${e.message}` : `Couldn't list the bundle: ${e.message}`);
+  }
 });
 
 router.post('/admin/library/import-free', requireAdminSession, (req, res) => {
