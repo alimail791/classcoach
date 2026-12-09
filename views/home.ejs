@@ -8,7 +8,8 @@
   .nav-login-menu{position:absolute;right:0;top:28px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:6px;display:flex;flex-direction:column;min-width:170px;z-index:30}
   .nav-login-menu a{padding:8px 12px;border-radius:6px;font-size:14px;color:var(--ink)}
   .nav-login-menu a:hover{background:var(--accent-tint)}
-  @media (max-width:640px){.nav-wide{display:none}.nav-login-menu{left:0;right:auto}}
+  .nav-narrow{display:none}
+  @media (max-width:640px){.nav-wide{display:none}.nav-narrow{display:inline}.nav-login-menu{left:0;right:auto}}
 </style>
 
   <!-- NAV -->
@@ -22,6 +23,7 @@
         <a href="#features" class="nav-wide" style="font-size: 14px; color: var(--muted);">Features</a>
         <a href="#live-quiz" class="nav-wide" style="font-size: 14px; color: var(--muted);">Live Quiz</a>
         <a href="/pricing" class="nav-wide" style="font-size: 14px; color: var(--muted);">Pricing</a>
+        <a href="/question-papers" style="font-size: 14px; color: var(--muted);"><span class="nav-wide">Question papers</span><span class="nav-narrow">Papers</span></a>
         <a href="/free-tools" class="nav-wide" style="font-size: 14px; color: var(--muted);">Free tools</a>
         <a href="/blog" class="nav-wide" style="font-size: 14px; color: var(--muted);">Blog</a>
         <details class="nav-login">

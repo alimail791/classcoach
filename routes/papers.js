@@ -153,7 +153,19 @@ router.get('/papers/:id', requireTeacher, (req, res) => {
   if (!paper) return res.status(404).send('Paper not found');
   const view = P.setView(paper, 0);
   const batches = db.prepare('SELECT id, name FROM batches WHERE teacher_id = ? ORDER BY name').all(req.teacher.id);
-  res.render('paper_view', { teacher: req.teacher, paper, view, batches, letters: P.SET_LETTERS.slice(0, paper.sets), omrEnabled: view.key.length > 0 && view.key.length <= 125, notice: req.query.notice || null, error: req.query.error || null });
+  const libRow = db.prepare("SELECT status, path FROM library_items WHERE source = 'teacher' AND json_extract(meta_json, '$.token') = ?").get(`paper-${paper.id}`);
+  res.render('paper_view', { teacher: req.teacher, paper, view, batches, letters: P.SET_LETTERS.slice(0, paper.sets), omrEnabled: view.key.length > 0 && view.key.length <= 125, notice: req.query.notice || null, error: req.query.error || null, libShare: libRow || null });
+});
+
+// Teacher shares one of their own papers with the free question paper library
+// (lib/library.js). Only on the teacher's request; the admin reviews it, and
+// the school name is removed. Edits made later are not copied.
+router.post('/papers/:id/share-library', requireTeacher, (req, res) => {
+  const paper = P.getPaper(req.teacher.id, req.params.id);
+  if (!paper) return res.status(404).send('Paper not found');
+  const id = require('../lib/library').submitFreePaper({ token: `paper-${paper.id}`, header: paper.header, sections_json: paper.sections_json, created_at: paper.created_at }, { shared: true });
+  const msg = id ? 'Thank you! Your paper was sent to the free library. It goes live after a quick check, without your school name.' : 'This paper is too short for the library (it needs at least 8 questions).';
+  res.redirect(`/papers/${paper.id}?notice=${encodeURIComponent(msg)}`);
 });
 
 router.post('/papers/:id/remove', requireTeacher, (req, res) => {

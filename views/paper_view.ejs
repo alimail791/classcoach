@@ -10,7 +10,7 @@
       <form method="POST" action="/papers/<%= paper.id %>/delete" onsubmit="return confirm('Delete this paper?');"><button class="btn btn-ghost" style="padding:8px 14px;">Delete</button></form>
     </div>
     <div class="content">
-      <% if (notice) { %><div class="flash flash-error"><%= notice %></div><% } %>
+      <% if (notice) { %><div class="flash flash-ok"><%= notice %></div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
 
       <div class="grid-2" style="align-items:start;">
@@ -45,6 +45,17 @@
             </form>
           <% } else { %><p style="font-size:13px;margin:0;"><a href="/classes">Create a batch</a> first.</p><% } %>
         </div>
+      </div>
+
+      <div class="card" style="padding:16px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px;">
+        <div style="flex:1;min-width:240px;font-size:13px;color:var(--muted);line-height:1.5;">
+          <strong style="color:var(--ink);font-size:14px;">Share with other teachers</strong><br>
+          <% if (!libShare) { %>Add a copy of this paper to ClassCoach's free question paper library. It is checked first and shown without your school name.
+          <% } else if (libShare.status === 'published') { %>Shared ✓ It is live in the free library: <a href="<%= libShare.path %>" target="_blank"><%= libShare.path %></a>
+          <% } else if (libShare.status === 'rejected') { %>Thank you for sharing. This one was not added to the library.
+          <% } else { %>Shared ✓ Waiting for a quick check before it goes into the free library.<% } %>
+        </div>
+        <% if (!libShare) { %><form method="POST" action="/papers/<%= paper.id %>/share-library" onsubmit="return confirm('Share a copy of this paper (without your school name) with the free library?');"><button class="btn btn-ghost" style="padding:8px 14px;">Share to library</button></form><% } %>
       </div>
 
       <% view.sections.forEach(function (sec, si) { %>
