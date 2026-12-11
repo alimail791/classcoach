@@ -35,7 +35,9 @@
   var enjoy = ['Not at all', 'A little', 'Somewhat', 'Quite a lot', 'Very much'];
   var trueOf = ['Not at all true', 'Rarely true', 'Sometimes', 'Mostly true', 'Very true'];
 %>
-<form method="POST" action="/c/t/<%= attempt.token %><%= E ? '?embed=1' : '' %>" id="ct-form">
+<% if (typeof demo !== 'undefined' && demo && !E) { %><div style="background: #123F6B; color: #fff; font-size: 13px; padding: 9px 14px; text-align: center;">Demo with sample data — nothing you enter is saved. <a href="/<%= C.slug %>/demo" style="color: #F5C9A0;">Back to the demo</a></div><% } %>
+<form method="POST" action="<%= typeof formAction !== 'undefined' ? formAction : '/c/t/' + attempt.token + (E ? '?embed=1' : '') %>" id="ct-form">
+<% if (typeof hidden !== 'undefined') { Object.keys(hidden).forEach(function (k) { %><input type="hidden" name="<%= k %>" value="<%= hidden[k] %>"><% }) } %>
 <div class="ct-wrap">
   <div class="ct-head">
     <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted);">

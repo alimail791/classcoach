@@ -20,7 +20,9 @@
     var college = (box.getAttribute('data-college') || '').replace(/[^a-z0-9-]/gi, '');
     if (!college) return;
     var frame = document.createElement('iframe');
-    frame.src = ORIGIN + '/' + college + '?embed=1';
+    // data-path is only for ClassCoach's own demo pages (e.g. "inspiria/demo/start").
+    var path = (box.getAttribute('data-path') || '').replace(/[^a-z0-9\/-]/gi, '') || college;
+    frame.src = ORIGIN + '/' + path + '?embed=1';
     frame.title = 'Find your right course';
     frame.setAttribute('loading', 'lazy');
     frame.setAttribute('allow', 'clipboard-write');

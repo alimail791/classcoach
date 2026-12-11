@@ -12,6 +12,9 @@
 //   /<college slug>                e.g. /inspiria — opens the college's latest
 //                                  open assessment; ?embed=1 for the college's
 //                                  own website (public/course-finder.js)
+//   /<college slug>/demo           sales demo with invented students: try the
+//                                  test (scored live, nothing saved), sample
+//                                  report, counsellor dashboard, summary
 const express = require('express');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -26,6 +29,7 @@ const { LANGUAGES, generateAiReport } = require('../lib/career/report');
 const { sampleStudent, sampleClass } = require('../lib/career/sample');
 const { getCollege, collegeBySlug, collegeList, collegesFor } = require('../lib/career/colleges');
 const mailer = require('../lib/mailer');
+const { collegeDemo } = require('../lib/career/collegeDemo');
 
 const router = express.Router();
 
@@ -330,7 +334,7 @@ function openBatch(code) {
 function renderStart(res, req, batch, extra = {}) {
   res.status(extra.status || 200).render('career_start', {
     batch,
-    conductor: batch ? conductorName(batch) : '',
+    conductor: batch && batch.teacher_id ? conductorName(batch) : (batch && batch.school) || '',
     college: collegeOf(batch),
     streams: CLASS12_STREAMS,
     languages: LANGUAGES,
@@ -355,6 +359,98 @@ collegeList().forEach((c) => {
     if (!batch) return res.status(404).send(`The ${c.name} course-fit test is not open yet. Please check again soon.`);
     renderStart(res, req, batch, { error: batch.open ? null : 'This test is closed right now. Please contact the admissions office.' });
   });
+});
+
+// ---------------------------------------------------------------- college demo
+// A clickable demo for a college before it signs up. Nothing is stored.
+collegeList().forEach((c) => {
+  const base = `/${c.slug}/demo`;
+  const demoBatch = () => collegeDemo(c).batch;
+  const demoTeacher = { id: 0, name: `${c.shortName} Admissions`, email: collegeDemo(c).batch.notify_email, plan: 'paid' };
+
+  router.get(base, async (req, res) =>
+    res.render('college_demo', { college: c, base, qr: await QRCode.toDataURL(`${SITE_ORIGIN}${base}/start`, { margin: 1, width: 220 }) }));
+
+  // The student's side, scored live.
+  router.get(`${base}/start`, frameable, (req, res) => renderStart(res, req, demoBatch(), { demo: true, formAction: `${base}/start` }));
+  router.post(`${base}/start`, frameable, (req, res) => {
+    const f = {
+      student_name: String(req.body.student_name || '').trim().slice(0, 80),
+      current_stream: CLASS12_STREAMS[req.body.current_stream] ? req.body.current_stream : '',
+      aspiration: String(req.body.aspiration || '').trim().slice(0, 120),
+      student_phone: String(req.body.student_phone || '').replace(/[^\d+]/g, '').slice(0, 15),
+      section: String(req.body.section || '').trim().slice(0, 40)
+    };
+    const fail = (error) => renderStart(res, req, demoBatch(), { status: 400, error, form: f, demo: true, formAction: `${base}/start` });
+    if (!f.student_name) return fail('Please enter your name.');
+    if (!f.current_stream) return fail('Please choose your Class 12 stream.');
+    const q = new URLSearchParams({ n: f.student_name, s: f.current_stream, g: f.aspiration, sc: f.section });
+    if (isEmbed(req)) q.set('embed', '1');
+    res.redirect(`${base}/test?${q}`);
+  });
+  router.get(`${base}/test`, frameable, (req, res) => {
+    const attempt = {
+      student_name: String(req.query.n || 'Student').slice(0, 80),
+      current_stream: CLASS12_STREAMS[req.query.s] ? req.query.s : '',
+      aspiration: String(req.query.g || '').slice(0, 120),
+      section: String(req.query.sc || '').slice(0, 40),
+      token: 'demo'
+    };
+    const hidden = { n: attempt.student_name, s: attempt.current_stream, g: attempt.aspiration, sc: attempt.section };
+    res.render('career_test', { attempt, batch: demoBatch(), college: c, embed: isEmbed(req), sections: publicSections(), demo: true, formAction: withEmbed(`${base}/test`, isEmbed(req)), hidden });
+  });
+  router.post(`${base}/test`, frameable, (req, res) => {
+    const answers = {};
+    Object.entries(req.body || {}).forEach(([k, v]) => {
+      if (/^[aip]_[a-zA-Z]+_\d+$/.test(k)) answers[k] = String(v).slice(0, 2);
+    });
+    const attempt = {
+      student_name: String(req.body.n || 'Student').slice(0, 80),
+      current_stream: CLASS12_STREAMS[req.body.s] ? req.body.s : '',
+      aspiration: String(req.body.g || '').slice(0, 120),
+      section: String(req.body.sc || '').slice(0, 40),
+      roll_no: '',
+      token: 'demo',
+      status: 'done',
+      ai_status: 'ready',
+      submitted_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+    };
+    const result = buildResult('12', attempt, answers, c);
+    res.render('career_report', {
+      attempt, batch: demoBatch(), tier: TIERS.basic, college: c, embed: isEmbed(req), conductor: c.name, result, ai: null,
+      counselLink: null, counselPartner: counselPartner(), reportUrl: `${SITE_ORIGIN}${base}`, demo: true, demoBase: base
+    });
+  });
+
+  // A finished Standard report (with the written explanation).
+  router.get([`${base}/report`, `${base}/report/:i`], (req, res) => {
+    const d = collegeDemo(c);
+    const a = d.attempts[(parseInt(req.params.i, 10) || 1) - 1] || d.attempts[0];
+    res.render('career_report', {
+      attempt: a, batch: d.batch, tier: TIERS.standard, college: c, embed: false, conductor: c.name, result: a.result, ai: a.ai_json ? JSON.parse(a.ai_json) : null,
+      counselLink: null, counselPartner: counselPartner(), reportUrl: `${SITE_ORIGIN}${base}/report`, demo: true, demoBase: base
+    });
+  });
+
+  // The counsellor's view of all students, read-only.
+  router.get(`${base}/dashboard`, async (req, res) => {
+    const d = collegeDemo(c);
+    const link = `${SITE_ORIGIN}/${c.slug}`;
+    res.render('career_batch', {
+      teacher: demoTeacher, batch: d.batch, college: c, siteOrigin: SITE_ORIGIN, leadStatuses: LEAD_STATUSES, saved: null,
+      attempts: d.attempts.map((a) => ({ ...a, topName: optionName(d.batch, a.top_key) })),
+      summary: batchSummary(d.batch, d.attempts), link, qr: await QRCode.toDataURL(link, { margin: 1, width: 220 }),
+      tier: TIERS.standard, seats: { basic: 0, standard: 190, premium: 0 }, unlocked: null, error: null, demo: true, demoBase: base
+    });
+  });
+
+  router.get(`${base}/summary`, (req, res) => {
+    const d = collegeDemo(c);
+    res.render('career_summary', { ...summaryView(d.batch, d.attempts), conductor: c.name, sample: true, demoBase: base });
+  });
+
+  // The test inside a college website (Option 2).
+  router.get(`${base}/website`, (req, res) => res.render('college_demo_website', { college: c, base, siteOrigin: SITE_ORIGIN }));
 });
 
 router.get('/c/:code', frameable, (req, res) => {
