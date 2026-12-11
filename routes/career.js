@@ -8,6 +8,10 @@
 //   /c/:code                       start form
 //   /c/t/:token                    the test
 //   /career-report/:token          the student's report (shareable with parents)
+// College course-fit (lib/career/colleges.js):
+//   /<college slug>                e.g. /inspiria — opens the college's latest
+//                                  open assessment; ?embed=1 for the college's
+//                                  own website (public/course-finder.js)
 const express = require('express');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -20,6 +24,8 @@ const { CLASS12_STREAMS, STREAMS, CLUSTERS } = require('../lib/career/catalog');
 const { TIERS, MAX_QTY, PILOT_SEATS, getTier, seatBalance, useSeat, addSeats } = require('../lib/career/seats');
 const { LANGUAGES, generateAiReport } = require('../lib/career/report');
 const { sampleStudent, sampleClass } = require('../lib/career/sample');
+const { getCollege, collegeBySlug, collegeList, collegesFor } = require('../lib/career/colleges');
+const mailer = require('../lib/mailer');
 
 const router = express.Router();
 
@@ -57,8 +63,11 @@ function conductorName(batch) {
   return t.name;
 }
 
-function optionName(level, key) {
-  const list = level === '10' ? STREAMS : CLUSTERS;
+const collegeOf = (batch) => (batch ? getCollege(batch.catalog) : null);
+
+function optionName(batch, key) {
+  const college = collegeOf(batch);
+  const list = college ? college.programmes : batch.level === '10' ? STREAMS : CLUSTERS;
   const o = list.find((x) => x.key === key);
   return o ? o.name : key || '';
 }
@@ -100,6 +109,7 @@ router.get('/career', requireTeacher, (req, res) => {
     razorpayConfigured: razorpay.isConfigured(),
     bought: req.query.bought || null,
     pilot,
+    colleges: collegesFor(t),
     error: req.query.error || null
   });
 });
@@ -107,15 +117,16 @@ router.get('/career', requireTeacher, (req, res) => {
 router.post('/career/batches', requireTeacher, (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 120);
   if (!title) return res.redirect('/career?error=' + encodeURIComponent('Give the assessment a name, e.g. "Class 10 A — 2026".'));
-  const level = req.body.level === '12' ? '12' : '10';
+  const college = collegesFor(req.teacher).find((c) => c.key === req.body.catalog) || null;
+  const level = college || req.body.level === '12' ? '12' : '10';
   const tier = getTier(req.body.tier) ? req.body.tier : 'standard';
   const language = LANGUAGES.includes(req.body.language) ? req.body.language : 'English';
-  const school = String(req.body.school || '').trim().slice(0, 160);
+  const school = String(req.body.school || '').trim().slice(0, 160) || (college ? college.name : '');
   let code = newCode();
   while (db.prepare('SELECT 1 FROM career_batches WHERE code = ?').get(code)) code = newCode();
   const id = db
-    .prepare('INSERT INTO career_batches (teacher_id, title, school, level, tier, language, code) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(req.teacher.id, title, school, level, tier, language, code).lastInsertRowid;
+    .prepare('INSERT INTO career_batches (teacher_id, title, school, level, tier, language, code, catalog) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(req.teacher.id, title, school, level, tier, language, code, college ? college.key : '').lastInsertRowid;
   res.redirect(`/career/batches/${id}`);
 });
 
@@ -123,12 +134,17 @@ router.get('/career/batches/:id', requireTeacher, async (req, res) => {
   const batch = getBatchFor(req.teacher, req.params.id);
   if (!batch) return res.status(404).send('Not found');
   const attempts = db.prepare('SELECT * FROM career_attempts WHERE batch_id = ? ORDER BY submitted_at DESC, started_at DESC').all(batch.id);
-  const link = `${SITE_ORIGIN}/c/${batch.code}`;
+  const college = collegeOf(batch);
+  const link = college ? `${SITE_ORIGIN}/${college.slug}` : `${SITE_ORIGIN}/c/${batch.code}`;
   const qr = await QRCode.toDataURL(link, { margin: 1, width: 220 });
   res.render('career_batch', {
     teacher: req.teacher,
     batch,
-    attempts: attempts.map((a) => ({ ...a, topName: optionName(batch.level, a.top_key), result: a.result_json ? JSON.parse(a.result_json) : null })),
+    college,
+    siteOrigin: SITE_ORIGIN,
+    leadStatuses: LEAD_STATUSES,
+    saved: req.query.saved || null,
+    attempts: attempts.map((a) => ({ ...a, topName: optionName(batch, a.top_key), result: a.result_json ? JSON.parse(a.result_json) : null })),
     summary: batchSummary(batch, attempts),
     link,
     qr,
@@ -139,12 +155,37 @@ router.get('/career/batches/:id', requireTeacher, async (req, res) => {
   });
 });
 
+// Admission follow-up for college assessments.
+const LEAD_STATUSES = { new: 'New', contacted: 'Contacted', counselled: 'Counselled', applied: 'Applied', admitted: 'Admitted', not_interested: 'Not interested' };
+
+router.post('/career/attempts/:id/lead', requireTeacher, (req, res) => {
+  const a = db.prepare('SELECT * FROM career_attempts WHERE id = ?').get(req.params.id);
+  const batch = a && getBatchFor(req.teacher, a.batch_id);
+  if (!batch) return res.status(404).send('Not found');
+  const status = LEAD_STATUSES[req.body.lead_status] ? req.body.lead_status : a.lead_status;
+  const note = req.body.lead_note === undefined ? a.lead_note : String(req.body.lead_note).trim().slice(0, 300);
+  db.prepare('UPDATE career_attempts SET lead_status = ?, lead_note = ? WHERE id = ?').run(status, note, a.id);
+  res.redirect(`/career/batches/${batch.id}?saved=1#s${a.id}`);
+});
+
+router.post('/career/batches/:id/notify', requireTeacher, (req, res) => {
+  const batch = getBatchFor(req.teacher, req.params.id);
+  if (!batch) return res.status(404).send('Not found');
+  const emails = String(req.body.notify_email || '')
+    .split(/[,\s;]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => mailer.looksLikeEmail(e))
+    .slice(0, 5);
+  db.prepare('UPDATE career_batches SET notify_email = ? WHERE id = ?').run(emails.join(','), batch.id);
+  res.redirect(`/career/batches/${batch.id}?saved=1`);
+});
+
 function batchSummary(batch, attempts) {
   const done = attempts.filter((a) => a.status === 'done');
   const counts = {};
   done.forEach((a) => (counts[a.top_key] = (counts[a.top_key] || 0) + 1));
   const split = Object.entries(counts)
-    .map(([key, n]) => ({ key, name: optionName(batch.level, key), n, pct: Math.round((n / done.length) * 100) }))
+    .map(([key, n]) => ({ key, name: optionName(batch, key), n, pct: Math.round((n / done.length) * 100) }))
     .sort((a, b) => b.n - a.n);
   const counselling = done.filter((a) => a.needs_counselling);
   return { total: done.length, split, counselling: counselling.length };
@@ -200,7 +241,7 @@ function summaryView(batch, rows) {
     summary: batchSummary(batch, rows),
     aptitudeAvg: avg((r) => r.aptitude),
     interestAvg: avg((r) => r.interests.slice().sort((a, b) => a.key.localeCompare(b.key))),
-    optionName: (k) => optionName(batch.level, k)
+    optionName: (k) => optionName(batch, k)
   };
 }
 
@@ -241,7 +282,7 @@ router.get('/career/batches/:id/export.csv', requireTeacher, (req, res) => {
   if (!batch) return res.status(404).send('Not found');
   const attempts = db.prepare('SELECT * FROM career_attempts WHERE batch_id = ? ORDER BY section, roll_no, student_name').all(batch.id);
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const head = ['Name', 'Section', 'Roll no', 'Class 12 stream', 'Own goal', 'Status', 'Top 1', 'Fit 1', 'Top 2', 'Top 3', 'Interest code', 'Needs counselling', 'Reasons', 'Parent phone', 'Report link'];
+  const head = ['Name', 'Section', 'Roll no', 'Class 12 stream', 'Own goal', 'Status', 'Top 1', 'Fit 1', 'Top 2', 'Top 3', 'Interest code', 'Needs counselling', 'Reasons', 'Parent phone', 'Student phone', 'Student email', 'Admission status', 'Counsellor note', 'Report link'];
   const lines = attempts.map((a) => {
     const r = a.result_json ? JSON.parse(a.result_json) : null;
     return [
@@ -259,6 +300,10 @@ router.get('/career/batches/:id/export.csv', requireTeacher, (req, res) => {
       a.needs_counselling ? 'Yes' : '',
       r ? r.counselReasons.join('; ') : '',
       a.parent_phone,
+      a.student_phone,
+      a.student_email,
+      LEAD_STATUSES[a.lead_status] || a.lead_status,
+      a.lead_note,
       a.status === 'done' ? `${SITE_ORIGIN}/career-report/${a.token}` : ''
     ].map(esc).join(',');
   });
@@ -269,24 +314,59 @@ router.get('/career/batches/:id/export.csv', requireTeacher, (req, res) => {
 
 // ---------------------------------------------------------------- student
 
+// Student pages may sit inside a college's own website (?embed=1).
+function frameable(req, res, next) {
+  res.removeHeader('X-Frame-Options');
+  res.set('Content-Security-Policy', 'frame-ancestors *');
+  next();
+}
+const isEmbed = (req) => req.query.embed === '1';
+const withEmbed = (url, embed) => (embed ? `${url}${url.includes('?') ? '&' : '?'}embed=1` : url);
+
 function openBatch(code) {
   return db.prepare('SELECT * FROM career_batches WHERE code = ?').get(String(code || '').toUpperCase());
 }
 
-router.get('/c', (req, res) => {
-  if (req.query.code) return res.redirect(`/c/${encodeURIComponent(String(req.query.code).trim().toUpperCase())}`);
-  res.render('career_start', { batch: null, conductor: '', streams: CLASS12_STREAMS, languages: LANGUAGES, error: null, form: {} });
+function renderStart(res, req, batch, extra = {}) {
+  res.status(extra.status || 200).render('career_start', {
+    batch,
+    conductor: batch ? conductorName(batch) : '',
+    college: collegeOf(batch),
+    streams: CLASS12_STREAMS,
+    languages: LANGUAGES,
+    embed: isEmbed(req),
+    error: null,
+    form: {},
+    ...extra
+  });
+}
+
+router.get('/c', frameable, (req, res) => {
+  if (req.query.code) return res.redirect(withEmbed(`/c/${encodeURIComponent(String(req.query.code).trim().toUpperCase())}`, isEmbed(req)));
+  renderStart(res, req, null);
 });
 
-router.get('/c/:code', (req, res) => {
+// A college's own page: its latest open assessment (classcoach.in/inspiria).
+collegeList().forEach((c) => {
+  router.get(`/${c.slug}`, frameable, (req, res) => {
+    const batch =
+      db.prepare('SELECT * FROM career_batches WHERE catalog = ? AND open = 1 ORDER BY created_at DESC LIMIT 1').get(c.key) ||
+      db.prepare('SELECT * FROM career_batches WHERE catalog = ? ORDER BY created_at DESC LIMIT 1').get(c.key);
+    if (!batch) return res.status(404).send(`The ${c.name} course-fit test is not open yet. Please check again soon.`);
+    renderStart(res, req, batch, { error: batch.open ? null : 'This test is closed right now. Please contact the admissions office.' });
+  });
+});
+
+router.get('/c/:code', frameable, (req, res) => {
   const batch = openBatch(req.params.code);
-  if (!batch) return res.status(404).render('career_start', { batch: null, conductor: '', streams: CLASS12_STREAMS, languages: LANGUAGES, error: 'That test code was not found. Check it with your teacher.', form: {} });
-  res.render('career_start', { batch, conductor: conductorName(batch), streams: CLASS12_STREAMS, languages: LANGUAGES, error: batch.open ? null : 'This test is closed. Ask your teacher to open it.', form: {} });
+  if (!batch) return renderStart(res, req, null, { status: 404, error: 'That test code was not found. Check it with your teacher.' });
+  renderStart(res, req, batch, { error: batch.open ? null : 'This test is closed. Ask your teacher to open it.' });
 });
 
-router.post('/c/:code', (req, res) => {
+router.post('/c/:code', frameable, (req, res) => {
   const batch = openBatch(req.params.code);
   if (!batch) return res.status(404).send('Not found');
+  const college = collegeOf(batch);
   const f = {
     student_name: String(req.body.student_name || '').trim().slice(0, 80),
     section: String(req.body.section || '').trim().slice(0, 40),
@@ -294,18 +374,22 @@ router.post('/c/:code', (req, res) => {
     current_stream: CLASS12_STREAMS[req.body.current_stream] ? req.body.current_stream : '',
     aspiration: String(req.body.aspiration || '').trim().slice(0, 120),
     parent_phone: String(req.body.parent_phone || '').replace(/[^\d+]/g, '').slice(0, 15),
+    student_phone: String(req.body.student_phone || '').replace(/[^\d+]/g, '').slice(0, 15),
+    student_email: String(req.body.student_email || '').trim().toLowerCase().slice(0, 120),
     language: LANGUAGES.includes(req.body.language) ? req.body.language : batch.language
   };
-  const fail = (error) => res.status(400).render('career_start', { batch, conductor: conductorName(batch), streams: CLASS12_STREAMS, languages: LANGUAGES, error, form: f });
+  const fail = (error) => renderStart(res, req, batch, { status: 400, error, form: f });
   if (!batch.open) return fail('This test is closed. Ask your teacher to open it.');
   if (!f.student_name) return fail('Please enter your name.');
-  if (batch.level === '12' && !f.current_stream) return fail('Please choose your Class 12 stream.');
+  if ((batch.level === '12' || college) && !f.current_stream) return fail('Please choose your Class 12 stream.');
+  if (college && f.student_phone.replace(/\D/g, '').length < 10) return fail('Please enter your 10-digit mobile number.');
+  if (f.student_email && !mailer.looksLikeEmail(f.student_email)) return fail('Please check your email address.');
 
   const token = newToken();
   db.prepare(
-    'INSERT INTO career_attempts (batch_id, token, student_name, section, roll_no, current_stream, aspiration, parent_phone, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(batch.id, token, f.student_name, f.section, f.roll_no, f.current_stream, f.aspiration, f.parent_phone, f.language);
-  res.redirect(`/c/t/${token}`);
+    'INSERT INTO career_attempts (batch_id, token, student_name, section, roll_no, current_stream, aspiration, parent_phone, student_phone, student_email, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(batch.id, token, f.student_name, f.section, f.roll_no, f.current_stream, f.aspiration, f.parent_phone, f.student_phone, f.student_email, f.language);
+  res.redirect(withEmbed(`/c/t/${token}`, isEmbed(req)));
 });
 
 function attemptByToken(token) {
@@ -315,23 +399,56 @@ function attemptByToken(token) {
   return a;
 }
 
-router.get('/c/t/:token', (req, res) => {
+router.get('/c/t/:token', frameable, (req, res) => {
   const a = attemptByToken(req.params.token);
   if (!a) return res.status(404).send('This test link is not valid.');
-  if (a.status !== 'in_progress') return res.redirect(`/career-report/${a.token}`);
-  res.render('career_test', { attempt: a, batch: a.batch, sections: publicSections() });
+  if (a.status !== 'in_progress') return res.redirect(withEmbed(`/career-report/${a.token}`, isEmbed(req)));
+  res.render('career_test', { attempt: a, batch: a.batch, college: collegeOf(a.batch), embed: isEmbed(req), sections: publicSections() });
 });
 
-router.post('/c/t/:token', (req, res) => {
+// Emails the college's admissions team when a student finishes its test.
+async function notifyAdmissions(attemptId) {
+  try {
+    const a = attemptByToken((db.prepare('SELECT token FROM career_attempts WHERE id = ?').get(attemptId) || {}).token);
+    if (!a || !a.batch.notify_email || !mailer.isConfigured()) return;
+    const college = collegeOf(a.batch);
+    const r = JSON.parse(a.result_json || 'null');
+    const top = r && r.top.length ? r.top.map((t, i) => `${i + 1}. ${t.name} (${t.fit}/100)`).join('\n') : '(report locked — add seats)';
+    const text = [
+      `${a.student_name} has finished the ${college ? college.name + ' course-fit' : 'career'} test.`,
+      '',
+      `Mobile: ${a.student_phone || '—'}`,
+      `Email: ${a.student_email || '—'}`,
+      `Parent WhatsApp: ${a.parent_phone || '—'}`,
+      `Class 12 stream: ${CLASS12_STREAMS[a.current_stream] || '—'}`,
+      `Own goal: ${a.aspiration || '—'}`,
+      '',
+      'Top matching programmes:',
+      top,
+      r && r.counselReasons.length ? `\nFor the counsellor: ${r.counselReasons.join('; ')}` : '',
+      '',
+      `Report: ${SITE_ORIGIN}/career-report/${a.token}`,
+      `All students: ${SITE_ORIGIN}/career/batches/${a.batch.id}`
+    ].join('\n');
+    const subject = `New ${college ? college.shortName + ' ' : ''}course-fit test: ${a.student_name}${r && r.top[0] ? ' — ' + r.top[0].name : ''}`;
+    for (const to of a.batch.notify_email.split(',').filter(Boolean)) {
+      await mailer.sendPlainEmail({ to, subject, text });
+    }
+  } catch (err) {
+    console.error(`Career admissions alert ${attemptId} failed:`, err.message);
+  }
+}
+
+router.post('/c/t/:token', frameable, (req, res) => {
   const a = attemptByToken(req.params.token);
   if (!a) return res.status(404).send('This test link is not valid.');
-  if (a.status !== 'in_progress') return res.redirect(`/career-report/${a.token}`);
+  if (a.status !== 'in_progress') return res.redirect(withEmbed(`/career-report/${a.token}`, isEmbed(req)));
 
   const answers = {};
   Object.entries(req.body || {}).forEach(([k, v]) => {
     if (/^[aip]_[a-zA-Z]+_\d+$/.test(k)) answers[k] = String(v).slice(0, 2);
   });
-  const result = buildResult(a.batch.level, a, answers);
+  const result = buildResult(a.batch.level, a, answers, collegeOf(a.batch));
   const owner = db.prepare('SELECT * FROM teachers WHERE id = ?').get(a.batch.teacher_id);
 
   let status = 'locked';
@@ -343,22 +460,27 @@ router.post('/c/t/:token', (req, res) => {
   })();
 
   if (status === 'done' && TIERS[a.batch.tier].ai) generateAiReport(a.id);
-  res.redirect(`/career-report/${a.token}`);
+  notifyAdmissions(a.id);
+  res.redirect(withEmbed(`/career-report/${a.token}`, isEmbed(req)));
 });
 
-router.get('/career-report/:token', (req, res) => {
+router.get('/career-report/:token', frameable, (req, res) => {
   const a = attemptByToken(req.params.token);
   if (!a) return res.status(404).send('This report link is not valid.');
-  if (a.status === 'in_progress') return res.redirect(`/c/t/${a.token}`);
+  if (a.status === 'in_progress') return res.redirect(withEmbed(`/c/t/${a.token}`, isEmbed(req)));
   const tier = TIERS[a.batch.tier];
+  const college = collegeOf(a.batch);
   res.render('career_report', {
     attempt: a,
     batch: a.batch,
     tier,
+    college,
+    embed: isEmbed(req),
     conductor: conductorName(a.batch),
     result: a.result_json ? JSON.parse(a.result_json) : null,
     ai: a.ai_json ? JSON.parse(a.ai_json) : null,
-    counselLink: counselLink(a.student_name),
+    // A college's students talk to the college's own admissions team.
+    counselLink: college ? null : counselLink(a.student_name),
     counselPartner: counselPartner(),
     reportUrl: `${SITE_ORIGIN}/career-report/${a.token}`
   });

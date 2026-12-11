@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><%- include('partials/head', { title: 'Career Aptitude Test' }) %>
+<% var C = typeof college !== 'undefined' ? college : null; var E = typeof embed !== 'undefined' && embed; %>
+<head><%- include('partials/head', { title: C ? C.tagline : 'Career Aptitude Test' }) %>
+<% if (C) { %><style>:root { --accent: <%= C.color %>; } .btn-primary { background: <%= C.color %>; border-color: <%= C.color %>; }</style><% } %>
 <style>
   body { background: var(--bg); }
   .ct-wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 120px; display: flex; flex-direction: column; gap: 16px; }
@@ -33,11 +35,11 @@
   var enjoy = ['Not at all', 'A little', 'Somewhat', 'Quite a lot', 'Very much'];
   var trueOf = ['Not at all true', 'Rarely true', 'Sometimes', 'Mostly true', 'Very true'];
 %>
-<form method="POST" action="/c/t/<%= attempt.token %>" id="ct-form">
+<form method="POST" action="/c/t/<%= attempt.token %><%= E ? '?embed=1' : '' %>" id="ct-form">
 <div class="ct-wrap">
   <div class="ct-head">
     <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted);">
-      <span><strong><%= attempt.student_name %></strong> · Career Aptitude Test</span>
+      <span><strong><%= attempt.student_name %></strong> · <%= C ? C.shortName + ' course-fit test' : 'Career Aptitude Test' %></span>
       <span id="ct-count"></span>
     </div>
     <div class="ct-bar"><div id="ct-bar"></div></div>
@@ -144,5 +146,6 @@
   show(cur);
 })();
 </script>
+<% if (E) { %><%- include('partials/embed_resize', { fixed: true }) %><% } %>
 </body>
 </html>

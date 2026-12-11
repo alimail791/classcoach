@@ -15,6 +15,7 @@
     <div class="content">
       <% if (unlocked) { %><div class="flash flash-ok"><%= unlocked %> report<%= unlocked == 1 ? '' : 's' %> unlocked.</div><% } %>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+      <% if (saved) { %><div class="flash flash-ok">Saved.</div><% } %>
       <% var locked = attempts.filter(function (a) { return a.status === 'locked'; }).length; %>
       <% if (locked) { %>
         <div class="flash flash-error" style="display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
@@ -31,9 +32,13 @@
           <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1;">
             <span style="font-size: 13px; color: var(--faint);">Students open this link (or scan the QR) on a phone or a lab computer:</span>
             <input readonly value="<%= link %>" onclick="this.select()" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; width: 100%;">
+            <% if (college) { %>
+              <span style="font-size: 13px;">This link always opens your latest open <%= college.shortName %> assessment. Code <strong style="letter-spacing: 2px;"><%= batch.code %></strong> also works at classcoach.in/c.</span>
+            <% } else { %>
             <span style="font-size: 13px;">Or go to <strong>classcoach.in/c</strong> and enter code <strong style="font-size: 18px; letter-spacing: 2px;"><%= batch.code %></strong></span>
+            <% } %>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent('Take your career aptitude test (about 40 minutes): ' + link) %>">Share on WhatsApp</a>
+              <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent((college ? 'Find your right course at ' + college.name + ' — take the course-fit test (about 40 minutes): ' : 'Take your career aptitude test (about 40 minutes): ') + link) %>">Share on WhatsApp</a>
               <form method="POST" action="/career/batches/<%= batch.id %>/toggle"><button class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;"><%= batch.open ? 'Close the test' : 'Reopen the test' %></button></form>
             </div>
           </div>
@@ -58,16 +63,42 @@
         </div>
       </div>
 
+      <% if (college) { %>
+      <div class="grid-2" style="align-items: start;">
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">Put the test on <%= college.website.replace('https://', '') %></h2>
+          <p style="font-size: 13px; color: var(--muted); margin: 0;">Paste this where the test should appear (for example a "Find your right course" page). It grows to fit and works on phones.</p>
+          <% var snippet = '<div id="classcoach-course-finder" data-college="' + college.slug + '"></div>\n<script src="' + siteOrigin + '/course-finder.js" async></script>'; %>
+          <textarea readonly onclick="this.select()" rows="3" style="font-family: monospace; font-size: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%;"><%= snippet %></textarea>
+          <p style="font-size: 13px; color: var(--muted); margin: 0;">Only a button? Link it to <strong><%= link %></strong>.</p>
+          <% var btn = '<a href="' + link + '" target="_blank" style="display:inline-block;background:' + college.color + ';color:#fff;padding:12px 20px;border-radius:8px;font-weight:600;text-decoration:none;">Find your right course — free test</a>'; %>
+          <textarea readonly onclick="this.select()" rows="3" style="font-family: monospace; font-size: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%;"><%= btn %></textarea>
+        </div>
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 10px;">
+          <h2 style="font-size: 18px;">Admissions alerts</h2>
+          <p style="font-size: 13px; color: var(--muted); margin: 0;">Every finished test is emailed here with the student's mobile, stream and top 3 programmes. Up to 5 emails, separated by commas.</p>
+          <form method="POST" action="/career/batches/<%= batch.id %>/notify" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input name="notify_email" value="<%= batch.notify_email %>" placeholder="admissions@<%= college.emailDomains[0] %>" style="flex: 1; min-width: 220px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px;">
+            <button class="btn btn-primary" style="padding: 9px 14px;">Save</button>
+          </form>
+          <% var counts = {}; attempts.forEach(function (a) { counts[a.lead_status] = (counts[a.lead_status] || 0) + 1; }); %>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px;"><% Object.keys(leadStatuses).forEach(function (k) { %><span class="badge badge-neutral"><%= leadStatuses[k] %>: <%= counts[k] || 0 %></span><% }) %></div>
+        </div>
+      </div>
+      <% } %>
+
       <div class="card" style="overflow-x: auto;">
         <% if (!attempts.length) { %>
           <div style="padding: 20px; font-size: 14px; color: var(--muted);">No students yet.</div>
         <% } else { %>
         <table class="plain">
-          <thead><tr><th>Student</th><% if (batch.level === '12') { %><th>Stream</th><% } %><th>Own goal</th><th>Top recommendation</th><th>Counselling</th><th>Report</th></tr></thead>
+          <thead><tr><th>Student</th><% if (batch.level === '12') { %><th>Stream</th><% } %><th>Own goal</th><th>Top recommendation</th><th>Counselling</th><th>Report</th><% if (college) { %><th>Admission</th><% } %></tr></thead>
           <tbody>
             <% attempts.forEach(function (a) { %>
-              <tr>
-                <td><span style="font-weight: 600;"><%= a.student_name %></span><div style="font-size: 12px; color: var(--faint);"><%= [a.section, a.roll_no && ('Roll ' + a.roll_no)].filter(Boolean).join(' · ') %></div></td>
+              <tr id="s<%= a.id %>">
+                <td><span style="font-weight: 600;"><%= a.student_name %></span><div style="font-size: 12px; color: var(--faint);"><%= [a.section, a.roll_no && ('Roll ' + a.roll_no)].filter(Boolean).join(' · ') %></div>
+                  <% if (a.student_phone) { var sp = a.student_phone.replace(/\D/g, ''); %><div style="font-size: 12px;"><a href="tel:<%= a.student_phone %>"><%= a.student_phone %></a> · <a target="_blank" href="https://wa.me/<%= sp.length === 10 ? '91' + sp : sp %>">WhatsApp</a></div><% } %>
+                  <% if (a.student_email) { %><div style="font-size: 12px; color: var(--faint);"><%= a.student_email %></div><% } %></td>
                 <% if (batch.level === '12') { %><td style="font-size: 13px;"><%= (a.current_stream || '').toUpperCase().replace('_', ' + ') %></td><% } %>
                 <td style="font-size: 13px;"><%= a.aspiration || '—' %></td>
                 <td style="font-size: 13px;">
@@ -83,9 +114,17 @@
                     <% if (tier.ai && (a.ai_status === 'failed' || a.ai_status === 'none')) { %>
                       <form method="POST" action="/career/attempts/<%= a.id %>/retry-ai"><button style="border: none; background: none; color: var(--accent); font-size: 11px; padding: 0; cursor: pointer;">Retry AI report</button></form>
                     <% } %>
-                    <% if (a.parent_phone) { %><div><a style="font-size: 12px;" target="_blank" href="https://wa.me/<%= a.parent_phone.replace(/\D/g, '').length === 10 ? '91' + a.parent_phone.replace(/\D/g, '') : a.parent_phone.replace(/\D/g, '') %>?text=<%= encodeURIComponent(a.student_name + "'s career test report: " + link.replace('/c/' + batch.code, '/career-report/' + a.token)) %>">Send to parent</a></div><% } %>
+                    <% if (a.parent_phone) { %><div><a style="font-size: 12px;" target="_blank" href="https://wa.me/<%= a.parent_phone.replace(/\D/g, '').length === 10 ? '91' + a.parent_phone.replace(/\D/g, '') : a.parent_phone.replace(/\D/g, '') %>?text=<%= encodeURIComponent(a.student_name + "'s career test report: " + siteOrigin + '/career-report/' + a.token) %>">Send to parent</a></div><% } %>
                   <% } %>
                 </td>
+                <% if (college) { %>
+                <td style="font-size: 12px; min-width: 170px;">
+                  <form method="POST" action="/career/attempts/<%= a.id %>/lead" style="display: flex; flex-direction: column; gap: 4px;">
+                    <select name="lead_status" onchange="this.form.submit()" style="font-size: 12px; padding: 4px;"><% Object.keys(leadStatuses).forEach(function (k) { %><option value="<%= k %>" <%= a.lead_status === k ? 'selected' : '' %>><%= leadStatuses[k] %></option><% }) %></select>
+                    <input name="lead_note" value="<%= a.lead_note %>" placeholder="Note" maxlength="300" style="font-size: 12px; padding: 4px;">
+                  </form>
+                </td>
+                <% } %>
               </tr>
             <% }) %>
           </tbody>

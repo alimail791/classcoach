@@ -1,49 +1,75 @@
 <!doctype html>
 <html lang="en">
-<head><%- include('partials/head', { title: 'Career Aptitude Test' }) %></head>
+<% var C = typeof college !== 'undefined' ? college : null; var E = typeof embed !== 'undefined' && embed; var q = E ? '?embed=1' : ''; %>
+<head><%- include('partials/head', { title: C ? C.tagline : 'Career Aptitude Test' }) %>
+<% if (C) { %><style>:root { --accent: <%= C.color %>; } .auth-card .btn-primary { background: <%= C.color %>; border-color: <%= C.color %>; }</style><% } %>
+<% if (E) { %><style>.auth-shell { min-height: 0; padding: 12px; background: transparent; } body { background: transparent; }</style><% } %>
+</head>
 <body>
 <div class="auth-shell">
   <div class="auth-card" style="max-width: 480px;">
-    <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 19px;">ClassCoach</span></div>
+    <% if (C) { %>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-family: 'Newsreader', serif; font-size: 22px; color: <%= C.color %>; font-weight: 600;"><%= C.name %></span>
+        <span style="font-size: 12px; color: var(--faint);"><%= C.city %> · Course-fit test powered by ClassCoach</span>
+      </div>
+    <% } else { %>
+      <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 19px;">ClassCoach</span></div>
+    <% } %>
     <% if (!batch) { %>
       <h1>Career Aptitude Test</h1>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <form method="GET" action="/c" style="display: flex; flex-direction: column; gap: 14px;">
+        <% if (E) { %><input type="hidden" name="embed" value="1"><% } %>
         <div class="field"><label>Test code from your teacher</label><input name="code" required maxlength="8" style="text-transform: uppercase; letter-spacing: 3px; font-size: 18px;" autofocus></div>
         <button class="btn btn-primary" type="submit">Continue</button>
       </form>
     <% } else { %>
       <div>
-        <h1>Career Aptitude Test</h1>
+        <h1><%= C ? C.tagline : 'Career Aptitude Test' %></h1>
         <p style="margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5;">
-          <%= batch.level === '10' ? 'Find the Class 11 stream that suits you best.' : 'Find the courses and careers that suit you best after Class 12.' %>
+          <% if (C) { %>
+            Find out which of <%= C.shortName %>'s <%= C.programmes.length %> programmes suit you best — in BBA, BCA, design, media and hospitality. You get your report instantly.
+          <% } else { %>
+            <%= batch.level === '10' ? 'Find the Class 11 stream that suits you best.' : 'Find the courses and careers that suit you best after Class 12.' %>
+          <% } %>
           About 40 minutes. There are no wrong answers in the interest and work-style parts — answer honestly.
         </p>
-        <p style="margin: 8px 0 0; font-size: 13px; color: var(--faint);">Conducted by <%= batch.school || conductor %></p>
+        <% if (!C) { %><p style="margin: 8px 0 0; font-size: 13px; color: var(--faint);">Conducted by <%= batch.school || conductor %></p><% } %>
       </div>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <% if (batch.open) { %>
-      <form method="POST" action="/c/<%= batch.code %>" style="display: flex; flex-direction: column; gap: 14px;">
+      <form method="POST" action="/c/<%= batch.code %><%= q %>" style="display: flex; flex-direction: column; gap: 14px;">
         <div class="field"><label>Your full name *</label><input name="student_name" required maxlength="80" value="<%= form.student_name || '' %>"></div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-          <div class="field"><label>Class &amp; section</label><input name="section" maxlength="40" placeholder="<%= batch.level === '10' ? '10 A' : '12 B' %>" value="<%= form.section || '' %>"></div>
-          <div class="field"><label>Roll number</label><input name="roll_no" maxlength="20" value="<%= form.roll_no || '' %>"></div>
-        </div>
-        <% if (batch.level === '12') { %>
+        <% if (C) { %>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
+            <div class="field"><label>Your mobile number *</label><input name="student_phone" required inputmode="tel" maxlength="15" value="<%= form.student_phone || '' %>"></div>
+            <div class="field"><label>Email (optional)</label><input name="student_email" type="email" maxlength="120" value="<%= form.student_email || '' %>"></div>
+          </div>
+          <div class="field"><label>Your school (Class 12)</label><input name="section" maxlength="40" value="<%= form.section || '' %>"></div>
+        <% } else { %>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="field"><label>Class &amp; section</label><input name="section" maxlength="40" placeholder="<%= batch.level === '10' ? '10 A' : '12 B' %>" value="<%= form.section || '' %>"></div>
+            <div class="field"><label>Roll number</label><input name="roll_no" maxlength="20" value="<%= form.roll_no || '' %>"></div>
+          </div>
+        <% } %>
+        <% if (batch.level === '12' || C) { %>
           <div class="field"><label>Your Class 12 stream *</label>
             <select name="current_stream" required><option value="">Choose…</option><% Object.keys(streams).forEach(function (k) { %><option value="<%= k %>" <%= form.current_stream === k ? 'selected' : '' %>><%= streams[k] %></option><% }) %></select></div>
         <% } %>
-        <div class="field"><label>What would you like to become? (optional)</label><input name="aspiration" maxlength="120" placeholder="e.g. doctor, engineer, not sure yet" value="<%= form.aspiration || '' %>"></div>
-        <div class="field"><label>Parent's WhatsApp number (optional)</label><input name="parent_phone" inputmode="tel" maxlength="15" value="<%= form.parent_phone || '' %>"><span style="font-size: 12px; color: var(--faint);">Your teacher can send the report to your parents.</span></div>
+        <div class="field"><label>What would you like to become? (optional)</label><input name="aspiration" maxlength="120" placeholder="<%= C ? 'e.g. software developer, designer, hotel manager, not sure yet' : 'e.g. doctor, engineer, not sure yet' %>" value="<%= form.aspiration || '' %>"></div>
+        <div class="field"><label>Parent's WhatsApp number (optional)</label><input name="parent_phone" inputmode="tel" maxlength="15" value="<%= form.parent_phone || '' %>"><span style="font-size: 12px; color: var(--faint);"><%= C ? 'We can share the report with your parents.' : 'Your teacher can send the report to your parents.' %></span></div>
         <% if (batch.tier !== 'basic') { %>
           <div class="field"><label>Report language</label>
             <select name="language"><% languages.forEach(function (l) { %><option <%= (form.language || batch.language) === l ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
         <% } %>
         <button class="btn btn-primary" type="submit">Start the test</button>
+        <% if (C) { %><span style="font-size: 11.5px; color: var(--faint); line-height: 1.4;">Your details and report are shared with the <%= C.name %> admissions team so they can guide you.</span><% } %>
       </form>
       <% } %>
     <% } %>
   </div>
 </div>
+<% if (E) { %><%- include('partials/embed_resize') %><% } %>
 </body>
 </html>
