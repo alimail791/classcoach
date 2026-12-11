@@ -1,0 +1,26 @@
+<script>
+// Talks to the college website's course-finder snippet (public/course-finder.js):
+// on each page it scrolls the frame into view, and either grows the frame to fit
+// this page or (the test itself, which has a fixed bottom bar) keeps it at
+// screen height with its own scrolling.
+(function () {
+  if (window.parent === window) return;
+  var fixed = <%= (typeof fixed !== 'undefined' && fixed) ? 'true' : 'false' %>;
+  window.parent.postMessage({ classcoach: 'page' }, '*');
+  if (fixed) { window.parent.postMessage({ classcoach: 'fixed' }, '*'); return; }
+  var st = document.createElement('style');
+  st.textContent = 'html, body { height: auto !important; min-height: 0 !important; } body > * { min-height: 0 !important; }';
+  document.head.appendChild(st);
+  var last = 0;
+  function send() {
+    // Measured from the content itself: a page stretched to the frame's own
+    // height would otherwise keep the frame from ever shrinking.
+    var h = Math.ceil(document.body.getBoundingClientRect().height) + 16;
+    if (h !== last) { last = h; window.parent.postMessage({ classcoach: 'resize', height: h }, '*'); }
+  }
+  window.addEventListener('load', send);
+  window.addEventListener('resize', send);
+  setInterval(send, 700);
+  send();
+})();
+</script>

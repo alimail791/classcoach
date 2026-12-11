@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><%- include('partials/head', { title: attempt.student_name + ' — Career Report' }) %>
+<% var C = typeof college !== 'undefined' ? college : null; var E = typeof embed !== 'undefined' && embed; %>
+<head><%- include('partials/head', { title: attempt.student_name + (C ? ' — ' + C.shortName + ' Course-Fit Report' : ' — Career Report') }) %>
+<% if (C) { %><style>:root { --accent: <%= C.color %>; } .btn-primary { background: <%= C.color %>; border-color: <%= C.color %>; } .cr .rec.first { background: #F3F7FB !important; }</style><% } %>
 <% var aiPending = tier.ai && attempt.status === 'done' && (attempt.ai_status === 'pending' || attempt.ai_status === 'none'); %>
 <% if (aiPending) { %><meta http-equiv="refresh" content="15"><% } %>
 <style>
@@ -35,7 +37,11 @@
     </div>
   <% } %>
   <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+    <% if (C) { %>
+      <div style="display: flex; flex-direction: column; gap: 2px;"><span style="font-family: 'Newsreader', serif; font-size: 21px; color: <%= C.color %>; font-weight: 600;"><%= C.name %> — Course-Fit Report</span><span class="muted">Powered by ClassCoach</span></div>
+    <% } else { %>
     <div style="display: flex; align-items: center; gap: 10px;"><%- include('partials/logo', { size: 30 }) %><span style="font-family: 'Newsreader', serif; font-size: 19px;">ClassCoach Career Report</span></div>
+    <% } %>
     <div class="cr-actions">
       <button class="btn btn-ghost" onclick="window.print()" style="padding: 8px 14px;">Print / Save as PDF</button>
       <a class="btn btn-ghost" style="padding: 8px 14px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent(attempt.student_name + "'s career report: " + reportUrl) %>">Share on WhatsApp</a>
@@ -47,12 +53,12 @@
     <div class="muted" style="margin-top: 4px;">
       <%= result ? result.levelLabel : '' %><% if (result && result.currentStreamLabel) { %> · Currently in <%= result.currentStreamLabel %><% } %>
       <% if (attempt.section || attempt.roll_no) { %> · <%= [attempt.section, attempt.roll_no && ('Roll ' + attempt.roll_no)].filter(Boolean).join(' · ') %><% } %>
-      <br><%= batch.school || conductor %> · <%= new Date((attempt.submitted_at || attempt.started_at).replace(' ', 'T') + 'Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) %> · <%= tier.name %> report
+      <br><%= C ? C.name : (batch.school || conductor) %> · <%= new Date((attempt.submitted_at || attempt.started_at).replace(' ', 'T') + 'Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) %> · <%= tier.name %> report
     </div>
   </div>
 
   <% if (attempt.status === 'locked') { %>
-    <div class="sec"><h2>Your test is submitted ✓</h2><p>Your report will appear on this page as soon as your school or teacher activates it. Save this link or ask your teacher for it later.</p></div>
+    <div class="sec"><h2>Your test is submitted ✓</h2><p><% if (C) { %>Your report will appear on this page shortly. Save this link — the <%= C.name %> admissions team will also share it with you.<% } else { %>Your report will appear on this page as soon as your school or teacher activates it. Save this link or ask your teacher for it later.<% } %></p></div>
   <% } else if (result) { %>
 
     <% if (aiPending) { %><div class="flash flash-ok no-print">Your detailed report is being written. This page refreshes on its own in a few seconds.</div><% } %>
@@ -73,15 +79,16 @@
     </div>
 
     <div class="sec">
-      <h2>Recommended <%= result.level === '10' ? 'streams' : 'fields' %></h2>
+      <h2><%= result.level === 'college' ? 'Your best-matching programmes at ' + C.shortName : 'Recommended ' + (result.level === '10' ? 'streams' : 'fields') %></h2>
       <% result.top.forEach(function (t, i) { var r = ai && ai.recommendations[i]; %>
         <div class="rec <%= i === 0 ? 'first' : '' %>">
           <div class="row" style="align-items: baseline;"><strong style="font-size: 16px;"><%= i + 1 %>. <%= t.name %></strong><span class="muted"><%= t.band %> · <%= t.fit %>/100</span></div>
           <div class="bar"><div style="width: <%= t.fit %>%;"></div></div>
           <% if (r && r.why) { %><p><%= r.why %></p><% } %>
-          <% if (result.level === '10') { %><p class="muted" style="font-size: 13px;"><strong>Leads to:</strong> <%= t.leadsTo %></p>
+          <% if (result.level === 'college') { %><p class="muted" style="font-size: 13px;"><strong><%= t.school %></strong> · <%= t.duration %></p><p class="muted" style="font-size: 13px;"><strong>Career paths:</strong> <%= t.careers %></p>
+          <% } else if (result.level === '10') { %><p class="muted" style="font-size: 13px;"><strong>Leads to:</strong> <%= t.leadsTo %></p>
           <% } else { %><p class="muted" style="font-size: 13px;"><strong>Courses:</strong> <%= t.degrees %></p><% } %>
-          <div class="chips"><span style="background: var(--accent-tint);">Exams</span><% t.exams.forEach(function (e) { %><span><%= e %></span><% }) %></div>
+          <% if (t.exams.length) { %><div class="chips"><span style="background: var(--accent-tint);">Exams</span><% t.exams.forEach(function (e) { %><span><%= e %></span><% }) %></div><% } %>
           <% if (r && r.nextSteps.length) { %><div><strong style="font-size: 13px;">Next steps</strong><ul style="margin-top: 4px;"><% r.nextSteps.forEach(function (s) { %><li><%= s %></li><% }) %></ul></div><% } %>
         </div>
       <% }) %>
@@ -136,6 +143,17 @@
       </div>
     <% } %>
 
+    <% if (C) { %>
+      <div class="sec no-print" style="background: #F3F7FB; border-color: #C9D8E8;">
+        <h2>Next step: talk to the <%= C.shortName %> admissions team</h2>
+        <p>Discuss your top matches, eligibility and scholarships with an admissions counsellor, then apply for the programme that suits you.</p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <a class="btn btn-primary" target="_blank" href="https://wa.me/<%= C.admissionsWhatsApp %>?text=<%= encodeURIComponent('Hi, I took the ' + C.shortName + ' course-fit test. My name is ' + attempt.student_name + (result.top[0] ? ' and my top match is ' + result.top[0].name : '') + '. I would like to know more about admission.') %>">WhatsApp admissions</a>
+          <a class="btn btn-ghost" target="_blank" href="<%= C.applyUrl %>">Visit <%= C.website.replace('https://', '') %></a>
+        </div>
+        <span class="muted">Admissions: <%= C.admissionsPhone %></span>
+      </div>
+    <% } %>
     <% if (counselLink) { %>
       <div class="sec no-print" style="background: var(--accent-tint); border-color: #E8C9A8;">
         <% if (tier.counselling) { %>
@@ -152,5 +170,6 @@
     <p class="muted">This report is guidance based on one test, not a final verdict. Interests and abilities grow with time — use it to start a conversation with your parents, teachers and a counsellor.</p>
   <% } %>
 </div>
+<% if (E) { %><%- include('partials/embed_resize') %><% } %>
 </body>
 </html>

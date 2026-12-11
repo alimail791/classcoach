@@ -234,7 +234,13 @@ router.get('/admin', requireAdminSession, (req, res) => {
         `SELECT s.*, COALESCE(t.name, i.name) AS owner_name FROM career_seats s LEFT JOIN teachers t ON t.id = s.teacher_id
          LEFT JOIN institutes i ON i.id = s.institute_id ORDER BY s.created_at DESC LIMIT 15`
       ),
-      tiers: Object.values(careerSeats.TIERS)
+      tiers: Object.values(careerSeats.TIERS),
+      colleges: require('../lib/career/colleges').collegeList(),
+      collegeBatches: all(
+        `SELECT b.code, b.title, b.catalog, b.notify_email, b.open, t.name AS teacher_name,
+          (SELECT COUNT(*) FROM career_attempts a WHERE a.batch_id = b.id AND a.status != 'in_progress') AS finished
+         FROM career_batches b LEFT JOIN teachers t ON t.id = b.teacher_id WHERE b.catalog != '' ORDER BY b.created_at DESC LIMIT 20`
+      )
     },
     careerSaved: req.query.careerSaved || null,
     testimonials: all('SELECT * FROM testimonials ORDER BY id DESC'),
@@ -299,6 +305,25 @@ router.post('/admin/career-seats', requireAdminSession, (req, res) => {
   if (!tier || !(qty >= 1 && qty <= 5000)) return res.redirect('/admin?careerError=' + encodeURIComponent('Pick a tier and a quantity between 1 and 5000') + '#career');
   careerSeats.addSeats({ teacher, tier, qty, note: String(req.body.note || 'Offline payment').slice(0, 200) });
   res.redirect('/admin?careerSaved=' + encodeURIComponent(`${qty} ${careerSeats.TIERS[tier].name} seats added for ${teacher.name}`) + '#career');
+});
+
+// Switches an assessment (by its test code) to a college's own programme list
+// (lib/career/colleges.js) and sets who gets the admissions alerts.
+router.post('/admin/career-college', requireAdminSession, (req, res) => {
+  const { getCollege } = require('../lib/career/colleges');
+  const code = String(req.body.code || '').trim().toUpperCase();
+  const batch = db.prepare('SELECT * FROM career_batches WHERE code = ?').get(code);
+  if (!batch) return res.redirect('/admin?careerError=' + encodeURIComponent(`No assessment with code ${code}`) + '#career');
+  const college = getCollege(req.body.catalog);
+  const emails = String(req.body.notify_email || '').split(/[,\s;]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).slice(0, 5).join(',');
+  db.prepare('UPDATE career_batches SET catalog = ?, level = ?, school = ?, notify_email = ? WHERE id = ?').run(
+    college ? college.key : '',
+    college ? '12' : batch.level,
+    college ? college.name : batch.school,
+    emails || batch.notify_email,
+    batch.id
+  );
+  res.redirect('/admin?careerSaved=' + encodeURIComponent(college ? `${code} now uses the ${college.name} programme list (classcoach.in/${college.slug})` : `${code} now uses the general career list`) + '#career');
 });
 
 // Homepage testimonials. Only add real quotes from teachers who agreed to it.

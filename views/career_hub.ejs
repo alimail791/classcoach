@@ -37,6 +37,11 @@
               <div class="field"><label>Report</label>
                 <select name="tier"><% tiers.forEach(function (t) { %><option value="<%= t.key %>" <%= t.key === 'standard' ? 'selected' : '' %>><%= t.name %> (<%= seats[t.key] %> seats)</option><% }) %></select></div>
             </div>
+            <% if (typeof colleges !== 'undefined' && colleges.length) { %>
+              <div class="field"><label>Course list</label>
+                <select name="catalog"><option value="">General careers and streams</option><% colleges.forEach(function (c) { %><option value="<%= c.key %>" selected><%= c.name %> — <%= c.programmes.length %> programmes (admissions)</option><% }) %></select>
+                <span style="font-size: 12px; color: var(--faint);">The college list ranks your own programmes and gives you the classcoach.in/<%= colleges[0].slug %> link and a website snippet.</span></div>
+            <% } %>
             <div class="field"><label>Default report language</label>
               <select name="language"><% languages.forEach(function (l) { %><option><%= l %></option><% }) %></select>
               <span style="font-size: 12px; color: var(--faint);">Students can change it. Basic reports are in English only.</span></div>

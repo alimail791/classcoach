@@ -26,7 +26,7 @@
     <div>
       <div style="font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: 1px;">Career Aptitude Test — Class Summary</div>
       <h1 style="font-size: 30px; margin-top: 4px;"><%= batch.title %></h1>
-      <div style="font-size: 13px; color: var(--muted); margin-top: 4px;"><%= batch.school || conductor %> · <%= batch.level === '10' ? 'After Class 10 (stream choice)' : 'After Class 12 (course & career)' %> · <%= summary.total %> students · <%= new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) %></div>
+      <div style="font-size: 13px; color: var(--muted); margin-top: 4px;"><%= batch.school || conductor %> · <%= batch.catalog ? 'Course-fit test (admissions)' : batch.level === '10' ? 'After Class 10 (stream choice)' : 'After Class 12 (course & career)' %> · <%= summary.total %> students · <%= new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) %></div>
     </div>
     <button class="btn btn-ghost no-print" onclick="window.print()">Print / Save as PDF</button>
   </div>
@@ -41,7 +41,7 @@
   </section>
 
   <section style="display: flex; flex-direction: column; gap: 10px;">
-    <h2><%= batch.level === '10' ? 'Recommended stream split' : 'Top career field split' %></h2>
+    <h2><%= batch.catalog ? 'Top programme split' : batch.level === '10' ? 'Recommended stream split' : 'Top career field split' %></h2>
     <% summary.split.forEach(function (s) { %>
       <div><div class="row"><span><%= s.name %></span><span><%= s.n %> students (<%= s.pct %>%)</span></div><div class="bar"><div style="width: <%= s.pct %>%;"></div></div></div>
     <% }) %>
