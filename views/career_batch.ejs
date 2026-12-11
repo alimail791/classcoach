@@ -1,15 +1,22 @@
 <!doctype html>
 <html lang="en">
 <head><%- include('partials/head', { title: batch.title + ' — Career Test' }) %></head>
+<% var D = typeof demo !== 'undefined' && demo; %>
 <body>
+<% if (D) { %>
+  <div style="background: #123F6B; color: #fff; font-size: 14px; padding: 11px 16px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
+    <span><strong>Demo dashboard</strong> with sample students — read-only, nothing is saved.</span>
+    <a href="<%= demoBase %>" style="color: #F5C9A0;">← Back to the demo</a>
+  </div>
+<% } %>
 <div class="layout">
-  <%- include('partials/sidebar', { active: 'career' }) %>
+  <% if (!D) { %><%- include('partials/sidebar', { active: 'career' }) %><% } %>
   <div class="main">
     <div class="topbar">
-      <div class="crumbs"><a href="/career" style="font-size: 14px;">← Career Test</a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= batch.title %></h1></div>
+      <div class="crumbs"><a href="<%= D ? demoBase : '/career' %>" style="font-size: 14px;">← <%= D ? 'Demo' : 'Career Test' %></a><span class="divider-v"></span><h1 style="font-size: 17px;"><%= batch.title %></h1></div>
       <div style="display: flex; gap: 8px;">
-        <a class="btn btn-ghost" href="/career/batches/<%= batch.id %>/summary" target="_blank" style="padding: 9px 14px;">Principal summary</a>
-        <a class="btn btn-ghost" href="/career/batches/<%= batch.id %>/export.csv" style="padding: 9px 14px;">Download CSV</a>
+        <a class="btn btn-ghost" href="<%= D ? demoBase + '/summary' : '/career/batches/' + batch.id + '/summary' %>" target="_blank" style="padding: 9px 14px;">Principal summary</a>
+        <% if (!D) { %><a class="btn btn-ghost" href="/career/batches/<%= batch.id %>/export.csv" style="padding: 9px 14px;">Download CSV</a><% } %>
       </div>
     </div>
     <div class="content">
@@ -33,7 +40,7 @@
             <span style="font-size: 13px; color: var(--faint);">Students open this link (or scan the QR) on a phone or a lab computer:</span>
             <input readonly value="<%= link %>" onclick="this.select()" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; width: 100%;">
             <% if (college) { %>
-              <span style="font-size: 13px;">This link always opens your latest open <%= college.shortName %> assessment. Code <strong style="letter-spacing: 2px;"><%= batch.code %></strong> also works at classcoach.in/c.</span>
+              <span style="font-size: 13px;">This link always opens your latest open <%= college.shortName %> assessment.<% if (!D) { %> Code <strong style="letter-spacing: 2px;"><%= batch.code %></strong> also works at classcoach.in/c.<% } %></span>
             <% } else { %>
             <span style="font-size: 13px;">Or go to <strong>classcoach.in/c</strong> and enter code <strong style="font-size: 18px; letter-spacing: 2px;"><%= batch.code %></strong></span>
             <% } %>
@@ -109,7 +116,7 @@
                   <% if (a.status === 'in_progress') { %><span class="badge badge-neutral">Taking test</span>
                   <% } else if (a.status === 'locked') { %><span class="badge badge-warm">Needs seat</span>
                   <% } else { %>
-                    <a href="/career-report/<%= a.token %>" target="_blank">Open</a>
+                    <a href="<%= D ? demoBase + '/report/' + a.id : '/career-report/' + a.token %>" target="_blank">Open</a>
                     <% if (tier.ai && a.ai_status === 'pending') { %><div style="font-size: 11px; color: var(--faint);">AI report writing…</div><% } %>
                     <% if (tier.ai && (a.ai_status === 'failed' || a.ai_status === 'none')) { %>
                       <form method="POST" action="/career/attempts/<%= a.id %>/retry-ai"><button style="border: none; background: none; color: var(--accent); font-size: 11px; padding: 0; cursor: pointer;">Retry AI report</button></form>
@@ -134,5 +141,19 @@
     </div>
   </div>
 </div>
+<% if (D) { %>
+<script>
+  // Demo: forms show what they do without saving anything.
+  document.querySelectorAll('form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = document.getElementById('demo-toast');
+      t.hidden = false; clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, 2600);
+    });
+  });
+  document.querySelectorAll('select[onchange]').forEach(function (s) { s.removeAttribute('onchange'); });
+</script>
+<div id="demo-toast" hidden style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2733; color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px; z-index: 60;">Demo only — in the live dashboard this is saved.</div>
+<% } %>
 </body>
 </html>

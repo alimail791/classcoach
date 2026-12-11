@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: college.name + ' — Course finder on your website (demo)' }) %>
+<meta name="robots" content="noindex">
+<style>
+  body { background: #EDF1F5; margin: 0; }
+  .bar { background: #123F6B; color: #fff; font-size: 14px; padding: 11px 16px; text-align: center; }
+  .site-nav { background: #fff; border-bottom: 1px solid #DDE3EA; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  .site-nav span { margin-left: 22px; color: #556270; }
+  .hero { max-width: 900px; margin: 0 auto; padding: 30px 20px 10px; }
+  .hero h1 { font-size: 34px; margin: 0 0 6px; }
+  .hero p { margin: 0 0 16px; color: #5a6573; }
+</style>
+</head>
+<body>
+<div class="bar"><strong>Demo:</strong> an example college web page with the course finder pasted in (Option 2). <a href="<%= base %>" style="color: #F5C9A0;">← Back to the demo</a></div>
+<div class="site-nav"><strong style="color: <%= college.color %>;">Your college website</strong><div><span>Programmes</span><span>Admissions</span><span>Campus</span><span>Contact</span></div></div>
+<div class="hero">
+  <h1>Admissions 2027 · Find your right course</h1>
+  <p>Take the free course-fit test and see which programme suits you best.</p>
+</div>
+<div id="classcoach-course-finder" data-college="<%= college.slug %>" data-path="<%= college.slug %>/demo/start"></div>
+<script src="<%= siteOrigin %>/course-finder.js" async></script>
+<div style="max-width: 900px; margin: 20px auto 50px; padding: 0 20px; font-size: 13px; color: #5a6573;">
+  The code your web team pastes:
+  <pre style="background: #fff; border: 1px solid #DDE3EA; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12.5px;">&lt;div id="classcoach-course-finder" data-college="<%= college.slug %>"&gt;&lt;/div&gt;
+&lt;script src="https://www.classcoach.in/course-finder.js" async&gt;&lt;/script&gt;</pre>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('partials/head', { title: college.name + ' — Course-Fit Test Demo' }) %>
+<meta name="robots" content="noindex">
+<style>
+  body { background: #F7F3EC; }
+  .dm { max-width: 980px; margin: 0 auto; padding: 0 20px 60px; }
+  .dm-hero { background: <%= college.color %>; color: #fff; padding: 46px 20px 40px; }
+  .dm-hero .in { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .dm-hero h1 { color: #fff; font-size: 40px; line-height: 1.15; margin: 0; }
+  .dm-hero p { margin: 0; font-size: 16px; color: #D7E3EF; line-height: 1.5; max-width: 640px; }
+  .dm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; margin-top: -22px; }
+  .dm-card { background: #fff; border: 1px solid #E4DCCF; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: transform .12s, box-shadow .12s; }
+  .dm-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(18, 63, 107, .12); }
+  .dm-card .n { width: 34px; height: 34px; border-radius: 50%; background: <%= college.color %>; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .dm-card h2 { font-size: 20px; margin: 4px 0 0; }
+  .dm-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .dm-card .go { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 700; color: <%= college.color %>; }
+  .dm-box { background: #fff; border: 1px solid #E4DCCF; border-radius: 14px; padding: 22px; margin-top: 18px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="dm-hero"><div class="in">
+  <span style="font-size: 13px; letter-spacing: 1.5px; font-weight: 700; color: #BFD3E6;"><%= college.name.toUpperCase() %> · DEMO</span>
+  <h1><%= college.tagline %></h1>
+  <p>A course-fit test for your admission seekers, mapped to your <%= college.programmes.length %> programmes. Click through each part below — it uses sample students, and nothing you enter is saved.</p>
+</div></div>
+<div class="dm">
+  <div class="dm-grid">
+    <a class="dm-card" href="<%= base %>/start"><span class="n">1</span><h2>Take the test</h2><p>The student's view on a phone: details, then aptitude, interests and work style. Finish it to get a live report.</p><span class="go">Try it as a student →</span></a>
+    <a class="dm-card" href="<%= base %>/report"><span class="n">2</span><h2>Student report</h2><p>Top 3 <%= college.shortName %> programmes with fit scores, reasons, career paths and a note for parents.</p><span class="go">Open a sample report →</span></a>
+    <a class="dm-card" href="<%= base %>/dashboard"><span class="n">3</span><h2>Counsellor dashboard</h2><p>Every student's mobile, top programme, counselling flags and admission status, with email alerts.</p><span class="go">See the dashboard →</span></a>
+    <a class="dm-card" href="<%= base %>/summary"><span class="n">4</span><h2>Principal summary</h2><p>Which programmes students fit best across the admission season, and who needs counselling.</p><span class="go">See the summary →</span></a>
+    <a class="dm-card" href="<%= base %>/website"><span class="n">5</span><h2>On your website</h2><p>The same test inside <%= college.website.replace('https://', '') %> — your web team pastes two lines of code.</p><span class="go">See it on a website →</span></a>
+  </div>
+  <div class="dm-box">
+    <img src="<%= qr %>" width="150" height="150" alt="QR code to take the demo test" style="border: 1px solid #E4DCCF; border-radius: 8px;">
+    <div style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 240px;">
+      <strong style="font-size: 17px;">Scan to take the demo test on your phone</strong>
+      <span style="font-size: 14px; color: var(--muted);">When live, students use <strong>classcoach.in/<%= college.slug %></strong> or the button on your website.</span>
+      <span style="font-size: 14px; color: var(--muted);">Questions? Akbar · Raise Academy | ClassCoach | YNeet · info@classcoach.in · +91 94457 75305</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

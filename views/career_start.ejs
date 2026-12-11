@@ -6,6 +6,7 @@
 <% if (E) { %><style>.auth-shell { min-height: 0; padding: 12px; background: transparent; } body { background: transparent; }</style><% } %>
 </head>
 <body>
+<% if (typeof demo !== 'undefined' && demo && !E) { %><div style="background: #123F6B; color: #fff; font-size: 13px; padding: 9px 14px; text-align: center;">Demo with sample data — nothing you enter is saved. <a href="/<%= C.slug %>/demo" style="color: #F5C9A0;">Back to the demo</a></div><% } %>
 <div class="auth-shell">
   <div class="auth-card" style="max-width: 480px;">
     <% if (C) { %>
@@ -39,7 +40,7 @@
       </div>
       <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
       <% if (batch.open) { %>
-      <form method="POST" action="/c/<%= batch.code %><%= q %>" style="display: flex; flex-direction: column; gap: 14px;">
+      <form method="POST" action="<%= typeof formAction !== 'undefined' ? formAction + q : '/c/' + batch.code + q %>" style="display: flex; flex-direction: column; gap: 14px;">
         <div class="field"><label>Your full name *</label><input name="student_name" required maxlength="80" value="<%= form.student_name || '' %>"></div>
         <% if (C) { %>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
