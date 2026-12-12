@@ -132,7 +132,7 @@ export const SCRIPTS = [
     label: "Free paper generator",
     hook: "Free question paper\ngenerator. No login.",
     pain: "Need a paper for tomorrow's class test?",
-    steps: ["Open classcoach.in/free-question-paper-generator", "Pick class and subject", "Get a paper with answer key"],
+    steps: ["Open www.classcoach.in/free-question-paper-generator", "Pick class and subject", "Get a paper with answer key"],
     result: "About a minute. Completely free.",
     page: "/free-question-paper-generator",
     tags: ["FreeTools", "QuestionPaper"],

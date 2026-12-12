@@ -323,7 +323,7 @@ router.post('/admin/career-college', requireAdminSession, (req, res) => {
     emails || batch.notify_email,
     batch.id
   );
-  res.redirect('/admin?careerSaved=' + encodeURIComponent(college ? `${code} now uses the ${college.name} programme list (classcoach.in/${college.slug})` : `${code} now uses the general career list`) + '#career');
+  res.redirect('/admin?careerSaved=' + encodeURIComponent(college ? `${code} now uses the ${college.name} programme list (www.classcoach.in/${college.slug})` : `${code} now uses the general career list`) + '#career');
 });
 
 // Homepage testimonials. Only add real quotes from teachers who agreed to it.
