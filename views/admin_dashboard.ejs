@@ -311,7 +311,7 @@
           <div class="field"><label>Admissions alert emails</label><input name="notify_email" placeholder="admissions@college.edu, …" style="min-width: 240px;"></div>
           <button type="submit" class="btn btn-primary">Apply</button>
         </form>
-        <p style="font-size: 12px; color: var(--faint); margin: 0;">The college's counsellor creates an assessment on their Career Test page (Class 12) and shares its code; this switches it to the college's programmes and makes classcoach.in/&lt;college&gt; open it. Counsellors with the college email domain, or listed in CAREER_COLLEGE_ACCESS (e.g. <code>inspiria:a@gmail.com,b@gmail.com</code>), can pick the list themselves.</p>
+        <p style="font-size: 12px; color: var(--faint); margin: 0;">The college's counsellor creates an assessment on their Career Test page (Class 12) and shares its code; this switches it to the college's programmes and makes www.classcoach.in/&lt;college&gt; open it. Counsellors with the college email domain, or listed in CAREER_COLLEGE_ACCESS (e.g. <code>inspiria:a@gmail.com,b@gmail.com</code>), can pick the list themselves.</p>
         <% if (career.collegeBatches.length) { %>
           <table class="plain"><thead><tr><th>Code</th><th>Assessment</th><th>Owner</th><th>College</th><th>Finished</th><th>Alerts to</th></tr></thead><tbody>
             <% career.collegeBatches.forEach(function (b) { %><tr><td><%= b.code %></td><td><%= b.title %><%= b.open ? '' : ' (closed)' %></td><td><%= b.teacher_name %></td><td><a href="/<%= b.catalog %>" target="_blank"><%= b.catalog %></a></td><td><%= b.finished %></td><td style="font-size: 12px;"><%= b.notify_email || '—' %></td></tr><% }) %>

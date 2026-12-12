@@ -40,9 +40,9 @@
             <span style="font-size: 13px; color: var(--faint);">Students open this link (or scan the QR) on a phone or a lab computer:</span>
             <input readonly value="<%= link %>" onclick="this.select()" style="padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; width: 100%;">
             <% if (college) { %>
-              <span style="font-size: 13px;">This link always opens your latest open <%= college.shortName %> assessment.<% if (!D) { %> Code <strong style="letter-spacing: 2px;"><%= batch.code %></strong> also works at classcoach.in/c.<% } %></span>
+              <span style="font-size: 13px;">This link always opens your latest open <%= college.shortName %> assessment.<% if (!D) { %> Code <strong style="letter-spacing: 2px;"><%= batch.code %></strong> also works at www.classcoach.in/c.<% } %></span>
             <% } else { %>
-            <span style="font-size: 13px;">Or go to <strong>classcoach.in/c</strong> and enter code <strong style="font-size: 18px; letter-spacing: 2px;"><%= batch.code %></strong></span>
+            <span style="font-size: 13px;">Or go to <strong>www.classcoach.in/c</strong> and enter code <strong style="font-size: 18px; letter-spacing: 2px;"><%= batch.code %></strong></span>
             <% } %>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <a class="btn btn-ghost" style="padding: 8px 12px; font-size: 13px;" target="_blank" href="https://wa.me/?text=<%= encodeURIComponent((college ? 'Find your right course at ' + college.name + ' — take the course-fit test (about 40 minutes): ' : 'Take your career aptitude test (about 40 minutes): ') + link) %>">Share on WhatsApp</a>

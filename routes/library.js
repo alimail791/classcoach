@@ -471,7 +471,7 @@ router.post('/admin/library/bundles/:cls/:subject', requireAdminSession, async (
       title: `Class ${cls} ${subj}`,
       subtitle: `Chapter-wise question papers, MCQs and worksheets with answer keys · ${chapters.length} of ${total} chapters`,
       chapters,
-      note: 'Single chapters are free to view on classcoach.in/question-papers. This pack puts them all in one printable PDF with answer keys, ready for class tests, homework and revision.',
+      note: 'Single chapters are free to view on www.classcoach.in/question-papers. This pack puts them all in one printable PDF with answer keys, ready for class tests, homework and revision.',
       footer: `Class ${cls} ${subj} chapter-wise pack · Raise Academy · classcoach.in`
     });
     const seller = OFFICIAL_SELLER();
@@ -485,7 +485,7 @@ router.post('/admin/library/bundles/:cls/:subject', requireAdminSession, async (
         '',
         `Chapters (${chapters.length} of ${total}): ${chapters.map((c) => c.label).join('; ')}.`,
         '',
-        'Preview any chapter free at classcoach.in/question-papers before you buy.'
+        'Preview any chapter free at www.classcoach.in/question-papers before you buy.'
       ].join('\n'),
       resourceType: 'Question bank',
       grade: net.tmGrade(cls),

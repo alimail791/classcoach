@@ -350,7 +350,7 @@ router.get('/c', frameable, (req, res) => {
   renderStart(res, req, null);
 });
 
-// A college's own page: its latest open assessment (classcoach.in/inspiria).
+// A college's own page: its latest open assessment (www.classcoach.in/inspiria).
 collegeList().forEach((c) => {
   router.get(`/${c.slug}`, frameable, (req, res) => {
     const batch =
