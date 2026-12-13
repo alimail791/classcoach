@@ -358,3 +358,5 @@ try { const n = seedBank(); if (n) console.log(`Loaded ${n} NEET bank questions`
 app.listen(PORT, () => {
   console.log(`ClassCoach running at http://localhost:${PORT}`);
 });
+
+try { require('./lib/crm').start(); } catch (e) { console.error('CRM sync start failed:', e.message); }
