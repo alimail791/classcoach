@@ -50,7 +50,7 @@ router.get('/free-tools', (req, res) => {
     guides: guidesFor('free-tools'),
     indexable: true,
     canonicalUrl: `${SITE_ORIGIN}/free-tools`,
-    title: 'Free Tools for Teachers & Tutors — Question Paper and OMR Sheet Generator | ClassCoach',
+    title: 'Free Tools for Teachers (No Login): AI Question Paper & OMR Sheet Generator | ClassCoach',
     description: 'Free tools for Indian teachers and tutors, no login needed: an AI question paper generator with answer key in 13 languages, and a printable OMR answer sheet generator.'
   });
 });
