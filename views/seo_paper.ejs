@@ -11,6 +11,13 @@
       <p style="font-size: 16px; line-height: 1.65; color: var(--muted); margin: 0;"><%= page.intro %></p>
     </div>
 
+    <% if (page.native) { %>
+    <div class="card" lang="<%= page.native.code %>"<%- page.native.dir ? ' dir="' + page.native.dir + '"' : '' %> style="padding: 18px 22px; display: flex; flex-direction: column; gap: 8px;">
+      <h2 style="font-size: 20px; color: var(--ink); margin: 0;"><%= page.native.h %></h2>
+      <p style="font-size: 16px; line-height: 1.8; color: var(--ink); margin: 0;"><%= page.native.p %></p>
+    </div>
+    <% } %>
+
     <%- include('partials/free_paper_form') %>
 
     <% var libHref = page.kind === 'class' ? (['maths', 'science', 'social-science', 'physics', 'chemistry', 'biology'].indexOf(page.subjKey) >= 0 ? '/question-papers/class-' + page.cls + '/' + page.subjKey : null) : (page.language && page.language !== 'English' ? '/question-papers/' + page.language.toLowerCase() + '-medium' : null); %>
