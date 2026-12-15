@@ -26,9 +26,29 @@
       <span style="color: var(--muted);">Today: <%= stats.publishedToday %> published, <%= stats.generatedToday %> AI calls in 24 h</span>
     </div>
 
+    <%# One-tap presets: the full form below is long on a phone. %>
+    <div class="card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; border-color: #D8A87C; background: var(--accent-tint);">
+      <strong>Quick start: one tap writes every missing page for</strong>
+      <span style="font-size: 13px; color: var(--muted);">AI writes them in the background (up to <%= settings.generate_per_day %> a day). Pages already made are skipped, so tapping twice does no harm. You still check and approve the drafts.</span>
+      <% [
+        { label: '1. Class 10 & 12: papers, MCQs, worksheets', classes: [10, 12], kinds: ['paper', 'mcq', 'worksheet'], mediums: ['English'], note: 'about 300 pages' },
+        { label: '2. Class 9 & 11: papers, MCQs, worksheets', classes: [9, 11], kinds: ['paper', 'mcq', 'worksheet'], mediums: ['English'], note: 'about 300 pages' },
+        { label: '3. Class 6, 7 & 8: papers, MCQs, worksheets', classes: [6, 7, 8], kinds: ['paper', 'mcq', 'worksheet'], mediums: ['English'], note: 'about 240 pages' },
+        { label: '4. Gujarati, Bengali, Hindi, Tamil papers, Class 6 to 10', classes: [6, 7, 8, 9, 10], kinds: ['paper'], mediums: ['Gujarati', 'Bengali', 'Hindi', 'Tamil'], note: 'about 690 pages' }
+      ].forEach(function (p) { %>
+        <form method="post" action="/admin/library/queue" style="margin: 0;">
+          <input type="hidden" name="back" value="/admin/library?status=queued">
+          <% p.kinds.forEach(function (k) { %><input type="hidden" name="kinds" value="<%= k %>"><% }) %>
+          <% p.classes.forEach(function (c) { %><input type="hidden" name="classes" value="<%= c %>"><% }) %>
+          <% p.mediums.forEach(function (m) { %><input type="hidden" name="medium" value="<%= m %>"><% }) %>
+          <button class="btn btn-primary" style="width: 100%; text-align: left; padding: 12px 14px;"><%= p.label %> <span style="font-weight: 400; opacity: .8;">(<%= p.note %>)</span></button>
+        </form>
+      <% }) %>
+    </div>
+
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px;">
       <form method="post" action="/admin/library/queue" class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
-        <strong>1. Write new pages with AI</strong>
+        <strong>Or choose exactly what to write</strong>
         <span style="font-size: 13px; color: var(--muted);">Adds every missing chapter for your choice. Already-made pages are skipped. MCQs and worksheets are English only. Cost on Haiku is roughly ₹1–2 per page.</span>
         <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px;">
           <label><input type="checkbox" name="kinds" value="paper" checked> Question papers</label>

@@ -373,9 +373,10 @@ router.post('/admin/library/queue', requireAdminSession, (req, res) => {
   const kinds = [].concat(req.body.kinds || []).filter((k) => L.KINDS.includes(k));
   const classes = ids(req.body.classes || []).filter((c) => S.CLASSES.includes(c));
   const subjects = [].concat(req.body.subjects || []).filter((s) => S.SUBJECTS[s]);
-  const medium = req.body.medium === 'English' || S.MEDIUMS[req.body.medium] ? req.body.medium : 'English';
-  if (!kinds.length || !classes.length) return back(req, res, null, 'Pick at least one type and one class.');
-  const n = L.queue({ kinds, classes, subjects, medium });
+  // One medium from the form, or several from a quick-start button.
+  const mediums = [].concat(req.body.medium || 'English').filter((m) => m === 'English' || S.MEDIUMS[m]);
+  if (!kinds.length || !classes.length || !mediums.length) return back(req, res, null, 'Pick at least one type and one class.');
+  const n = mediums.reduce((a, medium) => a + L.queue({ kinds, classes, subjects, medium }), 0);
   L.tick();
   back(req, res, `${n} new page(s) queued for writing. Already-made pages were skipped.`);
 });
