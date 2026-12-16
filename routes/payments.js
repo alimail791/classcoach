@@ -12,6 +12,7 @@ const { getTopup, TOPUP_VALID_MONTHS } = require('../lib/credits');
 const { creditSummary } = require('../lib/usage');
 const { isTrialPlan, isPlanActive } = require('../lib/plans');
 const careerSeats = require('../lib/career/seats');
+const { payLog, payError } = require('../lib/paylog');
 
 const router = express.Router();
 
@@ -174,13 +175,17 @@ router.post('/upgrade/create-order', requireTeacher, express.json(), async (req,
 router.post('/upgrade/verify', requireTeacher, express.json(), (req, res) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    payError('verify_missing_details', { teacher: req.teacher.id, order: razorpay_order_id, payment: razorpay_payment_id });
     return res.status(400).json({ error: 'Missing payment details.' });
   }
 
   const payment = db
     .prepare('SELECT * FROM payments WHERE razorpay_order_id = ? AND teacher_id = ?')
     .get(razorpay_order_id, req.teacher.id);
-  if (!payment) return res.status(404).json({ error: 'Order not found.' });
+  if (!payment) {
+    payError('verify_order_not_found', { teacher: req.teacher.id, order: razorpay_order_id, payment: razorpay_payment_id });
+    return res.status(404).json({ error: 'Order not found.' });
+  }
 
   const valid = razorpay.verifyPaymentSignature({
     orderId: razorpay_order_id,
@@ -189,10 +194,11 @@ router.post('/upgrade/verify', requireTeacher, express.json(), (req, res) => {
   });
   if (!valid) {
     db.prepare("UPDATE payments SET status = 'failed' WHERE id = ?").run(payment.id);
+    payError('verify_bad_signature', { teacher: req.teacher.id, order: razorpay_order_id, payment: razorpay_payment_id, plan: payment.plan_id });
     return res.status(400).json({ error: 'Payment could not be verified. If money was deducted, contact support.' });
   }
 
-  applyAndFinalizePayment(payment, razorpay_payment_id);
+  applyAndFinalizePayment(payment, razorpay_payment_id, 'verify');
   res.json({ success: true, topup: !!getTopup(payment.plan_id), career: !!careerSeats.parseProduct(payment.plan_id) });
 });
 
@@ -204,6 +210,7 @@ router.post('/upgrade/verify', requireTeacher, express.json(), (req, res) => {
 router.post('/webhooks/razorpay', express.raw({ type: 'application/json' }), (req, res) => {
   const signature = req.headers['x-razorpay-signature'];
   if (!razorpay.verifyWebhookSignature(req.body, signature)) {
+    payError('webhook_bad_signature', { secret_set: process.env.RAZORPAY_WEBHOOK_SECRET ? 'yes' : 'NO' });
     return res.status(400).send('Invalid signature');
   }
 
@@ -211,16 +218,39 @@ router.post('/webhooks/razorpay', express.raw({ type: 'application/json' }), (re
   try {
     event = JSON.parse(req.body.toString('utf8'));
   } catch (e) {
+    payError('webhook_bad_payload');
     return res.status(400).send('Invalid payload');
   }
 
+  const entity = (event.payload && event.payload.payment && event.payload.payment.entity) || {};
+  payLog('webhook_received', {
+    event: event.event,
+    order: entity.order_id,
+    payment: entity.id,
+    amount: entity.amount != null ? `${(entity.amount / 100).toFixed(2)}${entity.currency || ''}` : undefined,
+    method: entity.method,
+    status: entity.status
+  });
+
+  if (event.event === 'payment.failed') {
+    payError('payment_failed', {
+      order: entity.order_id,
+      payment: entity.id,
+      method: entity.method,
+      reason: entity.error_description || entity.error_reason || entity.error_code
+    });
+  }
+
   if (event.event === 'payment.captured') {
-    const paymentEntity = event.payload.payment.entity;
+    const paymentEntity = entity;
     const payment = db.prepare('SELECT * FROM payments WHERE razorpay_order_id = ?').get(paymentEntity.order_id);
     if (payment && payment.status !== 'paid') {
-      applyAndFinalizePayment(payment, paymentEntity.id);
-    } else if (!payment) {
-      require('./us_tutoring').finalizeRazorpay(paymentEntity.order_id, paymentEntity.id); // US tutoring (USD) orders
+      applyAndFinalizePayment(payment, paymentEntity.id, 'webhook');
+    } else if (payment) {
+      payLog('webhook_already_paid', { order: paymentEntity.order_id, payment: paymentEntity.id });
+    } else if (!require('./us_tutoring').finalizeRazorpay(paymentEntity.order_id, paymentEntity.id, 'webhook')) {
+      // US tutoring (USD) orders are handled above; anything else is unknown here.
+      payError('webhook_order_not_found', { order: paymentEntity.order_id, payment: paymentEntity.id });
     }
   }
 
@@ -229,11 +259,23 @@ router.post('/webhooks/razorpay', express.raw({ type: 'application/json' }), (re
 
 // Shared by both the client-side verify and the webhook — whichever
 // arrives first wins; the other is a no-op thanks to the status check.
-function applyAndFinalizePayment(payment, razorpayPaymentId) {
+function applyAndFinalizePayment(payment, razorpayPaymentId, via) {
   const fresh = db.prepare('SELECT * FROM payments WHERE id = ?').get(payment.id);
-  if (fresh.status === 'paid') return; // already processed by the other path
+  if (fresh.status === 'paid') {
+    payLog('already_paid', { via, order: fresh.razorpay_order_id, payment: razorpayPaymentId });
+    return; // already processed by the other path
+  }
 
   db.prepare("UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?").run(razorpayPaymentId, payment.id);
+  payLog('PAID', {
+    via,
+    teacher: fresh.teacher_id,
+    plan: fresh.plan_id,
+    amount: `${(fresh.amount / 100).toFixed(2)}${fresh.currency || 'INR'}`,
+    discount: fresh.discount_pct ? `${fresh.discount_pct}%` : undefined,
+    order: fresh.razorpay_order_id,
+    payment: razorpayPaymentId
+  });
 
   const career = careerSeats.parseProduct(fresh.plan_id);
   if (career) {

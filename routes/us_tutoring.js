@@ -7,6 +7,7 @@ const db = require('../lib/db');
 const mailer = require('../lib/mailer');
 const stripe = require('../lib/stripe');
 const razorpay = require('../lib/razorpay');
+const { payLog, payError } = require('../lib/paylog');
 
 const router = express.Router();
 const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://www.classcoach.in';
@@ -290,11 +291,24 @@ router.post('/us-tutoring/razorpay-order', express.json({ limit: '4kb' }), async
 
 // Marks a Razorpay order paid (client verify or the shared /webhooks/razorpay backstop).
 // Returns true if this order belongs to US tutoring.
-function finalizeRazorpay(orderId, paymentId) {
+function finalizeRazorpay(orderId, paymentId, via = 'verify') {
   const row = db.prepare("SELECT * FROM us_tutoring_payments WHERE razorpay_order_id = ? AND provider = 'razorpay'").get(orderId);
   if (!row) return false;
-  if (row.status === 'paid') return true;
+  if (row.status === 'paid') {
+    payLog('already_paid', { via, product: 'us_tutoring', order: orderId, payment: paymentId });
+    return true;
+  }
   db.prepare("UPDATE us_tutoring_payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?").run(paymentId, row.id);
+  payLog('PAID', {
+    via,
+    product: 'us_tutoring',
+    row: row.id,
+    plan: row.plan,
+    amount: `${(row.amount_cents / 100).toFixed(2)}USD`,
+    discount: row.discount_pct ? `${row.discount_pct}%` : undefined,
+    order: orderId,
+    payment: paymentId
+  });
   const plan = PLANS[row.plan];
   if (mailer.isConfigured()) {
     const amount = `$${(row.amount_cents / 100).toFixed(2)}`;
@@ -320,9 +334,13 @@ router.post('/us-tutoring/razorpay-verify', express.json({ limit: '4kb' }), (req
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) return res.status(400).json({ error: 'Missing payment details.' });
   if (!razorpay.verifyPaymentSignature({ orderId: razorpay_order_id, paymentId: razorpay_payment_id, signature: razorpay_signature })) {
+    payError('verify_bad_signature', { product: 'us_tutoring', order: razorpay_order_id, payment: razorpay_payment_id });
     return res.status(400).json({ error: 'Payment could not be verified. If money was deducted, email info@classcoach.in.' });
   }
-  if (!finalizeRazorpay(razorpay_order_id, razorpay_payment_id)) return res.status(404).json({ error: 'Order not found.' });
+  if (!finalizeRazorpay(razorpay_order_id, razorpay_payment_id, 'verify')) {
+    payError('verify_order_not_found', { product: 'us_tutoring', order: razorpay_order_id, payment: razorpay_payment_id });
+    return res.status(404).json({ error: 'Order not found.' });
+  }
   res.json({ success: true });
 });
 

@@ -3,6 +3,7 @@
 // account and one subscription. Every request needs the header X-Internal-Key = WA_BOT_KEY; without that
 // env var set, these routes are switched off.
 const express = require('express');
+const { payLog } = require('../lib/paylog');
 const crypto = require('crypto');
 const db = require('../lib/db');
 const { getPlan, applyPurchasedPlan, isPlanActive } = require('../lib/plans');
@@ -71,6 +72,7 @@ router.post('/internal/wa/apply-plan', requireBotKey, express.json(), (req, res)
   const orderRef = `wa_${paymentId}`;
   const existing = db.prepare('SELECT * FROM payments WHERE razorpay_order_id = ?').get(orderRef);
   if (existing && existing.status === 'paid') {
+    payLog('already_paid', { via: 'whatsapp', teacher: t.id, plan: plan.id, payment: paymentId });
     return res.json({ ok: true, alreadyApplied: true, teacher: teacherSummary(db.prepare('SELECT * FROM teachers WHERE id = ?').get(t.id)) });
   }
   db.prepare("INSERT INTO payments (teacher_id, plan_id, amount, razorpay_order_id, razorpay_payment_id, status) VALUES (?, ?, ?, ?, ?, 'paid')").run(
@@ -80,6 +82,7 @@ router.post('/internal/wa/apply-plan', requireBotKey, express.json(), (req, res)
     orderRef,
     String(paymentId)
   );
+  payLog('PAID', { via: 'whatsapp', teacher: t.id, plan: plan.id, amount: `${Math.round(Number(amount) || plan.price)}INR`, payment: paymentId });
   applyPurchasedPlan(db, t.id, plan.id);
   markPurchasedAndCheckReferral(t.id);
   res.json({ ok: true, teacher: teacherSummary(db.prepare('SELECT * FROM teachers WHERE id = ?').get(t.id)) });
