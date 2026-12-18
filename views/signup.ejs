@@ -23,7 +23,7 @@
         </div>
         <div class="field" id="inst-fields" <%= at === 'institute' ? '' : 'hidden' %>>
           <label>Institute name</label><input name="institute_name" value="<%= typeof instituteName !== 'undefined' ? instituteName : '' %>" placeholder="<%= us ? 'e.g. Bright Minds Tutoring' : 'e.g. Raise Academy' %>">
-          <span style="font-size: 12px; color: var(--muted);">4-day free trial: you plus 2 teachers and 20 students<%= us ? '' : ', with the NEET/JEE question bank' %>. You add your teachers' logins after signing up.</span>
+          <span style="font-size: 12px; color: var(--muted);">14-day free trial: you plus 2 teachers and 20 students<%= us ? '' : ', with the NEET/JEE question bank' %>. You add your teachers' logins after signing up.</span>
         </div>
         <% if (neetJeeEnabled && !us) { %>
         <div class="field" id="track-field" <%= at === 'institute' ? 'hidden' : '' %>><label>I teach</label>

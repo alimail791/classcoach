@@ -34,10 +34,22 @@
         <% if (discountPct) { %>
           <div class="flash flash-ok" style="font-size: 15px;">🎁 <strong><%= discountPct %>% off</strong> your next plan, thanks to your referrals. It's applied automatically at checkout. You have <%= institute.referral_coupons %> coupon<%= institute.referral_coupons === 1 ? '' : 's' %>; one is used per purchase.</div>
         <% } %>
+      <% if (typeof introPlan !== 'undefined' && introPlan) { %>
+        <div class="card" style="padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 2px solid var(--accent, #2e9d68);">
+          <span style="font-size: 14px; color: var(--muted); line-height: 1.6;"><b style="color: var(--ink);">First month offer:</b> <%= introPlan.max_teachers ? introPlan.max_teachers + ' teachers, ' : '' %><%= introPlan.max_students %> students and <%= introPlan.ai_limit_monthly %> AI credits for 1 month at <b style="color: var(--ink);">₹<%= introPlan.price.toLocaleString('en-IN') %></b>. Once, before your first paid plan.</span>
+          <button class="btn btn-primary" onclick="classcoachPay('<%= introPlan.id %>', '<%= introPlan.name %>', <%= introPlan.price %>)" <%= razorpayConfigured ? '' : 'disabled' %>>Pay ₹<%= introPlan.price.toLocaleString('en-IN') %> for 1 month</button>
+        </div>
+      <% } %>
         <%- include('partials/inst_pricing', { tiers: instTiers, mode: 'buy', razorpayConfigured: razorpayConfigured, discountPct: discountPct }) %>
       <% } else if (isNJ) { %>
         <%- include('partials/nj_pricing', { tiers: njTiers, mode: 'buy', razorpayConfigured: razorpayConfigured }) %>
       <% } else { %>
+      <% if (typeof introPlan !== 'undefined' && introPlan) { %>
+        <div class="card" style="padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 2px solid var(--accent, #2e9d68);">
+          <span style="font-size: 14px; color: var(--muted); line-height: 1.6;"><b style="color: var(--ink);">First month offer:</b> <%= introPlan.max_teachers ? introPlan.max_teachers + ' teachers, ' : '' %><%= introPlan.max_students %> students and <%= introPlan.ai_limit_monthly %> AI credits for 1 month at <b style="color: var(--ink);">₹<%= introPlan.price.toLocaleString('en-IN') %></b>. Once, before your first paid plan.</span>
+          <button class="btn btn-primary" onclick="classcoachPay('<%= introPlan.id %>', '<%= introPlan.name %>', <%= introPlan.price %>)" <%= razorpayConfigured ? '' : 'disabled' %>>Pay ₹<%= introPlan.price.toLocaleString('en-IN') %> for 1 month</button>
+        </div>
+      <% } %>
       <div class="grid-3">
           <% genTiers.forEach(function(t) { %>
             <div class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">

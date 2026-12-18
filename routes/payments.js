@@ -30,6 +30,15 @@ function canBuyTopup(teacher) {
   return isPlanActive(teacher) && !isTrialPlan(teacher.plan);
 }
 
+// True until the account (or, for an institute admin, the institute) has paid
+// for a plan once — the first-month offer is shown and sold only then.
+// Top-ups and career seats don't count as a plan.
+function firstPurchase(teacher) {
+  if (teacher.has_purchased) return false;
+  const paid = db.prepare("SELECT plan_id FROM payments WHERE teacher_id = ? AND status = 'paid'").all(teacher.id);
+  return !paid.some((p) => getPlan(p.plan_id));
+}
+
 router.get('/upgrade', requireTeacher, (req, res) => {
   const planName = (getPlan(req.teacher.plan) || {}).name || req.teacher.plan;
   const track = buyableTrack(req.teacher);
@@ -39,7 +48,8 @@ router.get('/upgrade', requireTeacher, (req, res) => {
     institute: instituteFor(req.teacher),
     discountPct: req.teacher.institute_role === 'owner' && (instituteFor(req.teacher) || {}).referral_coupons > 0 ? INSTITUTE_DISCOUNT_PCT : 0,
     instituteRole: req.teacher.institute_id ? req.teacher.institute_role : null,
-    plans: track ? paidPlansForTrack(track) : [],
+    plans: track ? paidPlansForTrack(track, firstPurchase(req.teacher)) : [],
+    introPlan: track ? paidPlansForTrack(track, firstPurchase(req.teacher)).find((p) => p.intro) || null : null,
     razorpayConfigured: razorpay.isConfigured(),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
     error: req.query.error || null,
@@ -135,14 +145,14 @@ router.post('/upgrade/create-order', requireTeacher, express.json(), async (req,
   // A teacher can only buy plans from their own category.
   const track = buyableTrack(req.teacher);
   if (!track) return res.status(400).json({ error: 'Your institute admin manages your plan.' });
-  const allowed = paidPlansForTrack(track).some((p) => p.id === plan.id);
+  const allowed = paidPlansForTrack(track, firstPurchase(req.teacher)).some((p) => p.id === plan.id);
   if (!allowed) {
     return res.status(400).json({ error: 'That plan is not available for your account category.' });
   }
 
   // Institute Refer & earn: an unused coupon takes 40% off this purchase.
   const inst = plan.track === 'institute' ? instituteFor(req.teacher) : null;
-  const discountPct = inst && inst.referral_coupons > 0 ? INSTITUTE_DISCOUNT_PCT : 0;
+  const discountPct = inst && inst.referral_coupons > 0 && !plan.intro ? INSTITUTE_DISCOUNT_PCT : 0;
   const amountRupees = discountPct ? Math.round((plan.price * (100 - discountPct)) / 100) : plan.price;
 
   try {
